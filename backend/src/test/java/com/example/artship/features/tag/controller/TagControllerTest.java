@@ -1,16 +1,17 @@
-
 package com.example.artship.features.tag.controller;
 
 import com.example.artship.entities.tag.model.Tag;
+import com.example.artship.entities.user.repository.UserRepository;
+import com.example.artship.features.auth.security.JwtTokenUtil;
 import com.example.artship.features.tag.dto.TagDto;
 import com.example.artship.features.tag.service.TagService;
 
 import org.junit.jupiter.api.Test;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -21,11 +22,18 @@ import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+@AutoConfigureMockMvc(addFilters = false)
 @WebMvcTest(TagController.class)
 class TagControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @MockBean
+    private JwtTokenUtil jwtTokenUtil;
+
+    @MockBean
+    private UserRepository userRepository;
 
     @MockBean
     private TagService tagService;
@@ -94,7 +102,7 @@ class TagControllerTest {
                 .thenReturn(List.of(createTagDto("digital-art")));
 
         mockMvc.perform(get("/api/tags/search")
-                        .param("name", "art"))
+                .param("name", "art"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].name").value("digital-art"));
 
@@ -120,7 +128,7 @@ class TagControllerTest {
                 ));
 
         mockMvc.perform(get("/api/tags/popular")
-                        .param("limit", "5"))
+                .param("limit", "5"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(2));
 
@@ -146,8 +154,8 @@ class TagControllerTest {
                 .thenReturn(tag);
 
         mockMvc.perform(post("/api/tags")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
                                 {
                                     "name": "digital-art"
                                 }
@@ -162,8 +170,8 @@ class TagControllerTest {
     void createTagShouldReturnBadRequestWhenNameIsBlank()
             throws Exception {
         mockMvc.perform(post("/api/tags")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
                                 {
                                     "name": " "
                                 }
@@ -179,8 +187,8 @@ class TagControllerTest {
         String longName = "a".repeat(51);
 
         mockMvc.perform(post("/api/tags")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
                                 {
                                     "name": "%s"
                                 }
@@ -198,8 +206,8 @@ class TagControllerTest {
                 .thenReturn(tag);
 
         mockMvc.perform(put("/api/tags/1")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
                                 {
                                     "name": "new-name"
                                 }
@@ -214,8 +222,8 @@ class TagControllerTest {
     void updateTagShouldReturnBadRequestWhenNameIsBlank()
             throws Exception {
         mockMvc.perform(put("/api/tags/1")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
                                 {
                                     "name": ""
                                 }

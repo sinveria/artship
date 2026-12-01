@@ -1,6 +1,8 @@
 package com.example.artship.features.comment.controller;
 
 import com.example.artship.app.exception.GlobalExceptionHandler;
+import com.example.artship.entities.user.repository.UserRepository;
+import com.example.artship.features.auth.security.JwtTokenUtil;
 import com.example.artship.features.comment.dto.CommentDto;
 import com.example.artship.features.comment.service.CommentService;
 
@@ -9,6 +11,7 @@ import org.junit.jupiter.api.Test;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
@@ -20,6 +23,7 @@ import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+@AutoConfigureMockMvc(addFilters = false)
 @WebMvcTest(CommentController.class)
 @Import(GlobalExceptionHandler.class)
 class CommentControllerTest {
@@ -29,6 +33,12 @@ class CommentControllerTest {
 
     @MockBean
     private CommentService commentService;
+
+    @MockBean
+    private JwtTokenUtil jwtTokenUtil;
+
+    @MockBean
+    private UserRepository userRepository;
 
     private CommentDto commentDto;
 
@@ -115,8 +125,8 @@ class CommentControllerTest {
                 .thenReturn(commentDto);
 
         mockMvc.perform(post("/api/comments")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
                                 {
                                     "text": "Nice art",
                                     "artId": 1,
@@ -130,8 +140,8 @@ class CommentControllerTest {
     @Test
     void createCommentShouldRejectBlankText() throws Exception {
         mockMvc.perform(post("/api/comments")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
                                 {
                                     "text": "   ",
                                     "artId": 1,
@@ -148,8 +158,8 @@ class CommentControllerTest {
         String longText = "a".repeat(2001);
 
         mockMvc.perform(post("/api/comments")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
                                 {
                                     "text": "%s",
                                     "artId": 1,
@@ -167,8 +177,8 @@ class CommentControllerTest {
                 .thenReturn(commentDto);
 
         mockMvc.perform(post("/api/comments/reply")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
                                 {
                                     "text": "Reply text",
                                     "parentCommentId": 1,
@@ -191,8 +201,8 @@ class CommentControllerTest {
                 .thenReturn(updatedDto);
 
         mockMvc.perform(put("/api/comments/1")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
                                 {
                                     "text": "Updated",
                                     "userId": 1
@@ -205,8 +215,8 @@ class CommentControllerTest {
     @Test
     void updateCommentShouldRejectBlankText() throws Exception {
         mockMvc.perform(put("/api/comments/1")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
                                 {
                                     "text": "",
                                     "userId": 1
@@ -236,7 +246,7 @@ class CommentControllerTest {
     @Test
     void deleteCommentShouldReturnNoContent() throws Exception {
         mockMvc.perform(delete("/api/comments/1")
-                        .param("userId", "1"))
+                .param("userId", "1"))
                 .andExpect(status().isNoContent());
 
         verify(commentService).deleteComment(1L, 1L);
@@ -248,7 +258,7 @@ class CommentControllerTest {
                 .when(commentService).deleteComment(999L, 1L);
 
         mockMvc.perform(delete("/api/comments/999")
-                        .param("userId", "1"))
+                .param("userId", "1"))
                 .andExpect(status().isNotFound());
     }
 }

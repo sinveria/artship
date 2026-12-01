@@ -16,6 +16,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
@@ -26,19 +27,28 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import com.example.artship.entities.art.model.Art;
 import com.example.artship.entities.tag.model.Tag;
+import com.example.artship.entities.user.repository.UserRepository;
 import com.example.artship.features.art.mapper.ArtMapper;
 import com.example.artship.features.art.service.ArtService;
 import com.example.artship.features.arttag.dto.ArtTagDto;
 import com.example.artship.features.arttag.service.ArtTagService;
+import com.example.artship.features.auth.security.JwtTokenUtil;
 import com.example.artship.features.tag.dto.TagDto;
 import com.example.artship.features.tag.service.TagService;
 
 @WebMvcTest(ArtTagController.class)
+@AutoConfigureMockMvc(addFilters = false)
 @Import(ArtMapper.class)
 class ArtTagControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @MockBean
+    private JwtTokenUtil jwtTokenUtil;
+
+    @MockBean
+    private UserRepository userRepository;
 
     @MockBean
     private ArtTagService artTagService;
@@ -52,12 +62,7 @@ class ArtTagControllerTest {
     @Test
     void addTagToArtShouldReturnCreated() throws Exception {
         when(artTagService.createArtTag(1L, 2L))
-                .thenReturn(new ArtTagDto(
-                        1L,
-                        "Test art",
-                        2L,
-                        "digital-art"
-                ));
+                .thenReturn(new ArtTagDto(1L, "Test art", 2L, "digital-art"));
 
         mockMvc.perform(post("/api/art-tags/art/1/tag/2"))
                 .andExpect(status().isCreated())
@@ -72,14 +77,11 @@ class ArtTagControllerTest {
     void addTagToArtShouldReturnBadRequestWhenRelationCannotBeCreated()
             throws Exception {
         when(artTagService.createArtTag(1L, 2L))
-                .thenThrow(new IllegalArgumentException(
-                        "Этот тег уже добавлен к работе"
-                ));
+                .thenThrow(new IllegalArgumentException("Этот тег уже добавлен к работе"));
 
         mockMvc.perform(post("/api/art-tags/art/1/tag/2"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.error")
-                        .value("Этот тег уже добавлен к работе"));
+                .andExpect(jsonPath("$.error").value("Этот тег уже добавлен к работе"));
     }
 
     @Test
@@ -105,8 +107,7 @@ class ArtTagControllerTest {
 
     @Test
     void checkTagArtRelationShouldReturnTrue() throws Exception {
-        when(artTagService.existsByArtIdAndTagId(1L, 2L))
-                .thenReturn(true);
+        when(artTagService.existsByArtIdAndTagId(1L, 2L)).thenReturn(true);
 
         mockMvc.perform(get("/api/art-tags/art/1/tag/2/exists"))
                 .andExpect(status().isOk())
@@ -116,12 +117,7 @@ class ArtTagControllerTest {
     @Test
     void getArtTagRelationShouldReturnRelation() throws Exception {
         when(artTagService.getArtTagDtoByArtIdAndTagId(1L, 2L))
-                .thenReturn(Optional.of(new ArtTagDto(
-                        1L,
-                        "Test art",
-                        2L,
-                        "digital-art"
-                )));
+                .thenReturn(Optional.of(new ArtTagDto(1L, "Test art", 2L, "digital-art")));
 
         mockMvc.perform(get("/api/art-tags/art/1/tag/2"))
                 .andExpect(status().isOk())
@@ -141,54 +137,37 @@ class ArtTagControllerTest {
 
     @Test
     void getArtTagsByArtShouldReturnPage() throws Exception {
-        when(artTagService.getArtTagDtosByArtId(
-                1L,
-                PageRequest.of(0, 20)
-        )).thenReturn(new PageImpl<>(
-                List.of(new ArtTagDto(
-                        1L,
-                        "Test art",
-                        2L,
-                        "digital-art"
-                )),
-                PageRequest.of(0, 20),
-                1
-        ));
+        when(artTagService.getArtTagDtosByArtId(1L, PageRequest.of(0, 20)))
+                .thenReturn(new PageImpl<>(
+                        List.of(new ArtTagDto(1L, "Test art", 2L, "digital-art")),
+                        PageRequest.of(0, 20),
+                        1
+                ));
 
         mockMvc.perform(get("/api/art-tags/art/1/art-tags"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content[0].tagName")
-                        .value("digital-art"))
+                .andExpect(jsonPath("$.content[0].tagName").value("digital-art"))
                 .andExpect(jsonPath("$.totalElements").value(1));
     }
 
     @Test
     void getArtTagsByTagShouldReturnPage() throws Exception {
-        when(artTagService.getArtTagDtosByTagId(
-                2L,
-                PageRequest.of(0, 20)
-        )).thenReturn(new PageImpl<>(
-                List.of(new ArtTagDto(
-                        1L,
-                        "Test art",
-                        2L,
-                        "digital-art"
-                )),
-                PageRequest.of(0, 20),
-                1
-        ));
+        when(artTagService.getArtTagDtosByTagId(2L, PageRequest.of(0, 20)))
+                .thenReturn(new PageImpl<>(
+                        List.of(new ArtTagDto(1L, "Test art", 2L, "digital-art")),
+                        PageRequest.of(0, 20),
+                        1
+                ));
 
         mockMvc.perform(get("/api/art-tags/tag/2/art-tags"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content[0].artTitle")
-                        .value("Test art"))
+                .andExpect(jsonPath("$.content[0].artTitle").value("Test art"))
                 .andExpect(jsonPath("$.totalElements").value(1));
     }
 
     @Test
     void getArtCountByTagShouldReturnCount() throws Exception {
-        when(artTagService.getArtCountByTagId(2L))
-                .thenReturn(5L);
+        when(artTagService.getArtCountByTagId(2L)).thenReturn(5L);
 
         mockMvc.perform(get("/api/art-tags/tag/2/arts/count"))
                 .andExpect(status().isOk())
@@ -197,8 +176,7 @@ class ArtTagControllerTest {
 
     @Test
     void getTagCountByArtShouldReturnCount() throws Exception {
-        when(artTagService.getTagCountByArtId(1L))
-                .thenReturn(3L);
+        when(artTagService.getTagCountByArtId(1L)).thenReturn(3L);
 
         mockMvc.perform(get("/api/art-tags/art/1/tags/count"))
                 .andExpect(status().isOk())
@@ -230,13 +208,10 @@ class ArtTagControllerTest {
         mockMvc.perform(post("/api/art-tags/art/1/tags/batch")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                                {
-                                    "tagNames": [
-                                        "digital-art",
-                                        "painting"
-                                    ]
-                                }
-                                """))
+                        {
+                            "tagNames": ["digital-art", "painting"]
+                        }
+                        """))
                 .andExpect(status().isOk());
 
         verify(artTagService).addTagsToArt(
@@ -251,10 +226,10 @@ class ArtTagControllerTest {
         mockMvc.perform(post("/api/art-tags/art/1/tags/batch")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                                {
-                                    "tagNames": []
-                                }
-                                """))
+                        {
+                            "tagNames": []
+                        }
+                        """))
                 .andExpect(status().isBadRequest());
 
         verifyNoInteractions(artTagService);
@@ -264,8 +239,7 @@ class ArtTagControllerTest {
     void getTagsByArtShouldReturnTags() throws Exception {
         TagDto tagDto = new TagDto(new Tag("digital-art"));
 
-        when(tagService.getTagDtosByArtId(1L))
-                .thenReturn(List.of(tagDto));
+        when(tagService.getTagDtosByArtId(1L)).thenReturn(List.of(tagDto));
 
         mockMvc.perform(get("/api/art-tags/art/1/tags"))
                 .andExpect(status().isOk())
@@ -279,19 +253,16 @@ class ArtTagControllerTest {
         Art art = new Art();
         art.setTitle("Test art");
 
-        when(artService.getArtsByTag(
-                2L,
-                PageRequest.of(0, 20)
-        )).thenReturn(new PageImpl<>(
-                List.of(art),
-                PageRequest.of(0, 20),
-                1
-        ));
+        when(artService.getArtsByTag(2L, PageRequest.of(0, 20)))
+                .thenReturn(new PageImpl<>(
+                        List.of(art),
+                        PageRequest.of(0, 20),
+                        1
+                ));
 
         mockMvc.perform(get("/api/art-tags/tag/2/arts"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content[0].title")
-                        .value("Test art"))
+                .andExpect(jsonPath("$.content[0].title").value("Test art"))
                 .andExpect(jsonPath("$.totalElements").value(1));
     }
 }
