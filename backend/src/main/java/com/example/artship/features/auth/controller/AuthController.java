@@ -39,11 +39,12 @@ public class AuthController {
             User user = authService.register(authRequest);
 
             Map<String, Object> response = new HashMap<>();
-            response.put("message", "Registration successful");
+            response.put("message", "Registration successful. Please check your email to verify your account.");
             response.put("user", new UserDto(user));
             response.put("requiresEmailVerification", true);
 
             return ResponseEntity.status(HttpStatus.CREATED).body(response);
+
         } catch (IllegalArgumentException e) {
             return errorResponse(HttpStatus.BAD_REQUEST, e.getMessage());
         } catch (RuntimeException e) {
@@ -65,6 +66,7 @@ public class AuthController {
             );
 
             return ResponseEntity.ok(authResponse);
+
         } catch (RuntimeException e) {
             return errorResponse(HttpStatus.UNAUTHORIZED, e.getMessage());
         }
@@ -82,6 +84,7 @@ public class AuthController {
             );
 
             return ResponseEntity.ok(authResponse);
+
         } catch (RuntimeException e) {
             return errorResponse(HttpStatus.UNAUTHORIZED, e.getMessage());
         }
@@ -99,6 +102,7 @@ public class AuthController {
             result.put("message", "Logout successful");
 
             return ResponseEntity.ok(result);
+
         } catch (RuntimeException e) {
             return errorResponse(HttpStatus.BAD_REQUEST, e.getMessage());
         }
@@ -115,8 +119,87 @@ public class AuthController {
             result.put("message", "All refresh tokens revoked successfully");
 
             return ResponseEntity.ok(result);
+
         } catch (IllegalArgumentException e) {
             return errorResponse(HttpStatus.NOT_FOUND, e.getMessage());
+        } catch (RuntimeException e) {
+            return errorResponse(HttpStatus.BAD_REQUEST, e.getMessage());
+        }
+    }
+
+    @PostMapping("/verify-email")
+    public ResponseEntity<?> verifyEmail(
+            @RequestParam String token
+    ) {
+        try {
+            authService.verifyEmail(token);
+
+            Map<String, String> result = new HashMap<>();
+            result.put("message", "Email successfully verified");
+
+            return ResponseEntity.ok(result);
+
+        } catch (IllegalArgumentException e) {
+            return errorResponse(HttpStatus.BAD_REQUEST, e.getMessage());
+        } catch (RuntimeException e) {
+            return errorResponse(HttpStatus.BAD_REQUEST, e.getMessage());
+        }
+    }
+
+    @PostMapping("/resend-verification")
+    public ResponseEntity<?> resendVerificationEmail(
+            @RequestParam String email
+    ) {
+        try {
+            authService.resendVerificationEmail(email);
+
+            Map<String, String> result = new HashMap<>();
+            result.put("message", "Verification email sent successfully");
+
+            return ResponseEntity.ok(result);
+
+        } catch (IllegalArgumentException e) {
+            return errorResponse(HttpStatus.BAD_REQUEST, e.getMessage());
+        } catch (RuntimeException e) {
+            return errorResponse(HttpStatus.BAD_REQUEST, e.getMessage());
+        }
+    }
+
+    @PostMapping("/forgot-password")
+    public ResponseEntity<?> forgotPassword(
+            @RequestParam String email
+    ) {
+        try {
+            authService.requestPasswordReset(email);
+
+            Map<String, String> result = new HashMap<>();
+            result.put(
+                    "message",
+                    "If an account with this email exists, password reset instructions have been sent."
+            );
+
+            return ResponseEntity.ok(result);
+
+        } catch (RuntimeException e) {
+            return errorResponse(HttpStatus.BAD_REQUEST, e.getMessage());
+        }
+    }
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<?> resetPassword(
+            @RequestParam String token,
+            @RequestParam String newPassword
+    ) {
+        try {
+            authService.resetPassword(token, newPassword);
+
+            Map<String, String> result = new HashMap<>();
+            result.put("message", "Password successfully reset");
+
+            return ResponseEntity.ok(result);
+
+        } catch (IllegalArgumentException e) {
+            return errorResponse(HttpStatus.BAD_REQUEST, e.getMessage());
         } catch (RuntimeException e) {
             return errorResponse(HttpStatus.BAD_REQUEST, e.getMessage());
         }
@@ -127,7 +210,10 @@ public class AuthController {
             String message
     ) {
         Map<String, String> error = new HashMap<>();
-        error.put("error", message != null ? message : "Unexpected error");
+        error.put(
+                "error",
+                message != null ? message : "Unexpected error"
+        );
 
         return ResponseEntity.status(status).body(error);
     }
