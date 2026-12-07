@@ -1,29 +1,54 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { login } from '../../../features/auth/api/AuthApi';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useAuth } from '../../../features/auth/model/AuthContext';
+import styles from './AuthPage.module.css';
 
 export function LoginPage() {
-  const [form, setForm] = useState({ username: '', email: '', password: '' });
-  const [message, setMessage] = useState('');
-  const update = (e) => setForm({ ...form, [e.target.name]: e.target.value });
-  async function submit(e) {
-    e.preventDefault();
+  const [form, setForm] = useState({ identifier: '', password: '' });
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+  const { signIn } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  function update(event) {
+    setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
+  }
+
+  async function submit(event) {
+    event.preventDefault();
+    setError('');
+    setLoading(true);
     try {
-      const result = await login(form);
-      if (result.accessToken) localStorage.setItem('accessToken', result.accessToken);
-      setMessage('Успешный вход');
-    } catch (error) {
-      setMessage(error.response?.data?.message || 'Не удалось войти. Проверьте данные.');
+      await signIn(form);
+      navigate('/');
+    } catch (err) {
+      setError(err.message || 'Не удалось войти. Проверьте данные.');
+    } finally {
+      setLoading(false);
     }
   }
-  return <main className="page"><section className="panel">
-    <h1>Вход</h1>
-    <form onSubmit={submit}>
-      <input name="username" placeholder="Имя пользователя" value={form.username} onChange={update} />
-      <input name="email" type="email" placeholder="Email" value={form.email} onChange={update} />
-      <input name="password" type="password" placeholder="Пароль" value={form.password} onChange={update} />
-      <button type="submit">Войти</button>
-    </form>
-    <p>{message}</p><Link to="/">На главную</Link>
-  </section></main>;
+
+  return (
+    <main className={styles.page}>
+      <section className={styles.card}>
+        <span className={styles.eyebrow}>СНОВА РАДЫ ВАС ВИДЕТЬ</span>
+        <h1>Войти в ArtShip</h1>
+        <p className={styles.subtitle}>Продолжайте собирать вдохновение и делиться творчеством.</p>
+        {location.state?.registered && <p className={styles.success}>Аккаунт создан. Теперь войдите, используя свою почту или имя пользователя.</p>}
+        <form className={styles.form} onSubmit={submit}>
+          <label>Почта или имя пользователя
+            <input name="identifier" autoComplete="username" value={form.identifier} onChange={update} placeholder="you@example.com" required />
+          </label>
+          <label>Пароль
+            <input name="password" type="password" autoComplete="current-password" value={form.password} onChange={update} placeholder="Введите пароль" required />
+          </label>
+          {error && <p className={styles.error} role="alert">{error}</p>}
+          <button className={styles.submit} type="submit" disabled={loading}>{loading ? 'Входим…' : 'Войти'}</button>
+        </form>
+        <p className={styles.switch}>Ещё нет аккаунта? <Link to="/register">Зарегистрироваться</Link></p>
+        <p className={styles.note}>Демо-режим: данные сохраняются только в этом браузере.</p>
+      </section>
+    </main>
+  );
 }
