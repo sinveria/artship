@@ -1,0 +1,108 @@
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  width: 100%;
+  background: rgba(255, 255, 255, .94);
+  border-bottom: 1px solid #e8edf2;
+  backdrop-filter: blur(16px);
+}
+.inner {
+  width: min(100% - 48px, 1440px);
+  min-height: 76px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 30px;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 0 auto;
+  color: #174b75;
+  font-size: 25px;
+  font-weight: 800;
+  letter-spacing: -.8px;
+  text-decoration: none;
+}
+.brandMark {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border-radius: 13px;
+  background: #287db6;
+  color: white;
+  font-size: 22px;
+  box-shadow: 0 5px 12px #287db633;
+}
+.navigation { display: flex; align-items: center; gap: 7px; flex: 0 0 auto; }
+.navLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 14px;
+  border-radius: 13px;
+  color: #52677a;
+  font-size: 14px;
+  font-weight: 650;
+  text-decoration: none;
+  transition: background .18s ease, color .18s ease;
+}
+.navLink:hover, .active { background: #eaf4fb; color: #17699f; }
+.navIcon { font-size: 19px; line-height: 1; }
+.search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 150px;
+  height: 46px;
+  padding: 0 15px;
+  flex: 1 1 360px;
+  border: 1px solid #e5ebf0;
+  border-radius: 15px;
+  background: #f3f6f8;
+  color: #718294;
+}
+.search:focus-within { border-color: #9cc8e5; background: #fff; box-shadow: 0 0 0 3px #dceefa; }
+.searchIcon { font-size: 25px; line-height: 1; transform: rotate(-15deg); }
+.search input { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; color: #23384a; font: inherit; font-size: 14px; }
+.search input::placeholder { color: #8a9aa8; }
+.clear { border: 0; background: transparent; color: #7d8d9a; font-size: 22px; cursor: pointer; }
+.actions { display: flex; align-items: center; gap: 9px; flex: 0 0 auto; }
+.createButton, .loginButton, .registerButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 42px;
+  padding: 0 15px;
+  border-radius: 13px;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: transform .18s ease, background .18s ease;
+}
+.createButton { background: #eaf4fb; color: #17699f; font-size: 20px; }
+.createLabel { font-size: 13px; }
+.loginButton { color: #426078; }
+.loginButton:hover { background: #f0f4f7; }
+.registerButton { background: #287db6; color: white; box-shadow: 0 5px 12px #287db633; }
+.registerButton:hover, .createButton:hover { transform: translateY(-1px); }
+@media (max-width: 1050px) {
+  .inner { gap: 16px; }
+  .navigation { display: none; }
+  .actions { margin-left: auto; }
+}
+@media (max-width: 680px) {
+  .inner { width: min(100% - 28px, 1440px); min-height: 66px; flex-wrap: wrap; gap: 10px; padding: 10px 0; }
+  .brand { font-size: 22px; }
+  .brandMark { width: 34px; height: 34px; }
+  .search { order: 3; flex-basis: 100%; height: 42px; }
+  .actions { gap: 5px; }
+  .createButton { min-height: 38px; padding: 0 10px; }
+  .createLabel, .loginButton { display: none; }
+  .registerButton { min-height: 38px; padding: 0 11px; font-size: 12px; }
+}

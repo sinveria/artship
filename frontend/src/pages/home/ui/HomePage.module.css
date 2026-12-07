@@ -1,0 +1,60 @@
+.page { width: min(100% - 48px, 1360px); margin: 0 auto; padding: 34px 0 72px; }
+.intro {
+  position: relative; overflow: hidden; min-height: 280px; display: flex; align-items: center;
+  justify-content: space-between; padding: 42px 58px; border-radius: 28px;
+  background: linear-gradient(115deg, #eaf5fb 0%, #f1f5f4 56%, #f8f0e9 100%);
+}
+.eyebrow { margin: 0 0 12px; color: #4383aa; font-size: 10px; font-weight: 800; letter-spacing: .16em; }
+.intro h1 { margin: 0; color: #1d4564; font-size: clamp(36px, 4vw, 55px); line-height: 1.06; letter-spacing: -2px; }
+.intro h1 span { color: #3986b7; }
+.subtitle { max-width: 460px; margin: 17px 0 0; color: #63798a; font-size: 14px; line-height: 1.7; }
+.introArt { position: relative; width: 330px; height: 210px; flex: 0 0 330px; }
+.blobOne, .blobTwo { position: absolute; display: block; border-radius: 48% 52% 62% 38% / 45% 42% 58% 55%; transform: rotate(-18deg); }
+.blobOne { width: 175px; height: 175px; top: 12px; left: 62px; background: #a9d2e8; }
+.blobTwo { width: 115px; height: 135px; top: 45px; left: 155px; background: #f2c9a9; opacity: .9; transform: rotate(28deg); }
+.sparkle { position: absolute; top: 8px; right: 38px; color: #4289b5; font-size: 52px; }
+.introNote { position: absolute; top: 78px; left: 110px; color: #245c80; font-size: 20px; font-weight: 800; line-height: 1.05; transform: rotate(-8deg); }
+.feedSection { padding-top: 42px; }
+.feedHeading { display: flex; align-items: end; justify-content: space-between; gap: 20px; }
+.feedHeading .eyebrow { margin-bottom: 7px; }
+.feedHeading h2 { margin: 0; color: #23465f; font-size: 27px; letter-spacing: -.8px; }
+.resultCount { padding-bottom: 4px; color: #81919e; font-size: 13px; }
+.categories { display: flex; gap: 8px; overflow-x: auto; padding: 20px 0 23px; scrollbar-width: none; }
+.categories::-webkit-scrollbar { display: none; }
+.category { flex: 0 0 auto; padding: 10px 16px; border: 1px solid #e5ebef; border-radius: 30px; background: #fff; color: #607789; font: inherit; font-size: 12px; font-weight: 650; cursor: pointer; transition: .18s ease; }
+.category:hover { border-color: #a9cfe5; color: #2475a8; }
+.categoryActive { border-color: #287db6; background: #287db6; color: #fff; }
+.masonry { columns: 5 190px; column-gap: 19px; }
+.artCard { display: inline-block; width: 100%; margin: 0 0 22px; break-inside: avoid; }
+.imageWrap { position: relative; overflow: hidden; width: 100%; border-radius: 17px; background: #e7edf1; }
+.imageWrap img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .35s ease; }
+.artCard:hover .imageWrap img { transform: scale(1.035); }
+.imageWrap.tall { height: 300px; }
+.imageWrap.medium { height: 235px; }
+.imageWrap.short { height: 180px; }
+.saveButton { position: absolute; top: 11px; right: 11px; display: grid; width: 37px; height: 37px; place-items: center; border: 0; border-radius: 50%; background: rgba(255,255,255,.92); color: #315a75; font-size: 22px; cursor: pointer; box-shadow: 0 3px 12px #173a501c; }
+.saveButton.saved { background: #287db6; color: white; }
+.cardInfo { padding: 10px 2px 0; }
+.cardTitleRow { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.cardTitleRow h3 { overflow: hidden; margin: 0; color: #29485f; font-size: 13px; font-weight: 750; text-overflow: ellipsis; white-space: nowrap; }
+.cardTitleRow span { flex: 0 0 auto; color: #8797a2; font-size: 11px; }
+.cardInfo p { margin: 5px 0 0; color: #91a0aa; font-size: 11px; }
+.empty { padding: 70px 20px; text-align: center; color: #718594; }
+.empty span { font-size: 40px; }
+.empty h3 { margin: 8px 0; color: #34566e; }
+.empty p { margin: 0; font-size: 13px; }
+.mockNotice { margin: 20px 0 0; color: #a0adb6; font-size: 11px; text-align: center; }
+@media (max-width: 760px) {
+  .page { width: min(100% - 28px, 1360px); padding-top: 18px; }
+  .intro { min-height: 230px; padding: 30px 25px; }
+  .introArt { position: absolute; right: -120px; opacity: .45; }
+  .intro h1 { font-size: 39px; }
+  .subtitle { max-width: 310px; font-size: 13px; }
+  .feedSection { padding-top: 32px; }
+  .feedHeading h2 { font-size: 23px; }
+  .masonry { columns: 2 135px; column-gap: 12px; }
+  .imageWrap.tall { height: 240px; }
+  .imageWrap.medium { height: 190px; }
+  .imageWrap.short { height: 150px; }
+}
+@media (max-width: 390px) { .masonry { columns: 2 120px; } .intro { padding-inline: 20px; } }
