@@ -58,3 +58,5 @@
   .imageWrap.short { height: 150px; }
 }
 @media (max-width: 390px) { .masonry { columns: 2 120px; } .intro { padding-inline: 20px; } }
+
+.cardInfo p a { color: inherit; text-decoration: none; transition: color .18s ease; }.cardInfo p a:hover { color: #287db6; }

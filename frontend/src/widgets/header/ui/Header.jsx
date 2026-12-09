@@ -46,7 +46,7 @@ export function Header() {
           <Link className={styles.createButton} to="/create"><span aria-hidden="true">＋</span><span className={styles.createLabel}>Создать</span></Link>
           {isAuthenticated ? (
             <>
-              <span className={styles.loginButton}>@{user.username}</span>
+              <Link className={styles.loginButton} to={`/profile/${encodeURIComponent(user.username)}`}>@{user.username}</Link>
               <button type="button" className={styles.registerButton} onClick={handleSignOut}>Выйти</button>
             </>
           ) : (

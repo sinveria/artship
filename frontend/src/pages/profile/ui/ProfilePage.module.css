@@ -1,0 +1,56 @@
+.page { width: min(100% - 60px, 1360px); margin: 0 auto; padding: 34px 0 70px; color: #29485f; }
+.profileCard { overflow: hidden; border: 1px solid #e8eef2; border-radius: 26px; background: #fff; box-shadow: 0 12px 36px #23465f0a; }
+.cover { position: relative; height: 210px; overflow: hidden; background: linear-gradient(115deg, #dceff6, #f7e9df); }
+.cover img { width: 100%; height: 100%; object-fit: cover; }
+.coverTint { position: absolute; inset: 0; background: linear-gradient(90deg, #eaf5f5a8, #f6e8df35); }
+.profileMain { position: relative; padding: 0 42px 30px; }
+.avatar { position: absolute; top: -66px; left: 42px; width: 132px; height: 132px; display: grid; place-items: center; overflow: hidden; border: 6px solid #fff; border-radius: 50%; background: #dceef6; color: #287db6; font-size: 42px; font-weight: 800; box-shadow: 0 8px 24px #29485f20; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
+.profileActions { min-height: 82px; display: flex; justify-content: flex-end; align-items: center; }
+.primaryButton, .secondaryButton { min-height: 44px; padding: 0 20px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 13px; font-weight: 750; text-decoration: none; cursor: pointer; transition: .18s ease; }
+.primaryButton { background: #287fb7; color: #fff; box-shadow: 0 6px 16px #287fb729; }
+.primaryButton:hover { background: #206e9f; transform: translateY(-1px); }
+.secondaryButton { border: 1px solid #dce6ec; background: #f7fafb; color: #456477; cursor: default; }
+.identity { max-width: 760px; }
+.handle { margin: 0 0 5px; color: #7190a3; font-size: 13px; font-weight: 700; }
+.identity h1 { margin: 0; color: #23465f; font-size: clamp(26px, 3vw, 34px); letter-spacing: -1.1px; }
+.bio { max-width: 700px; margin: 12px 0 14px; color: #6d8190; font-size: 15px; line-height: 1.7; }
+.meta { display: flex; flex-wrap: wrap; gap: 10px 22px; color: #8495a0; font-size: 13px; }
+.meta span { display: inline-flex; align-items: center; gap: 7px; }
+.meta span span { color: #428bb7; font-size: 16px; }
+.stats { display: flex; gap: 34px; margin-top: 25px; padding-top: 22px; border-top: 1px solid #edf1f4; }
+.stats div { display: grid; gap: 3px; }
+.stats strong { color: #294e67; font-size: 20px; }
+.stats span { color: #83939e; font-size: 12px; }
+.gallerySection { margin-top: 48px; }
+.galleryHeading { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; }
+.eyebrow { margin: 0 0 10px; color: #5b8ba8; font-size: 11px; font-weight: 800; letter-spacing: 1.6px; }
+.galleryHeading h2 { margin: 0; color: #29485f; font-size: 29px; letter-spacing: -.8px; }
+.count { padding-bottom: 5px; color: #8a9aa4; font-size: 13px; }
+.tabs { display: flex; gap: 8px; margin: 22px 0 24px; border-bottom: 1px solid #e9eef1; }
+.tabs button { position: relative; padding: 0 16px 13px; border: 0; background: transparent; color: #7c8e9a; font-size: 14px; font-weight: 700; cursor: pointer; }
+.tabs button:after { position: absolute; right: 12px; bottom: -1px; left: 12px; height: 3px; border-radius: 4px 4px 0 0; background: transparent; content: ''; }
+.tabs .activeTab { color: #287fb7; }
+.tabs .activeTab:after { background: #287fb7; }
+.masonry { columns: 4 230px; column-gap: 18px; }
+.artCard { display: inline-block; width: 100%; margin: 0 0 22px; overflow: hidden; break-inside: avoid; }
+.artImage { position: relative; overflow: hidden; border-radius: 17px; background: #edf2f4; }
+.artImage img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .35s ease; }
+.artCard:hover .artImage img { transform: scale(1.035); }
+.artImage.tall { height: 330px; }.artImage.medium { height: 260px; }.artImage.short { height: 205px; }
+.category { position: absolute; bottom: 12px; left: 12px; padding: 7px 10px; border: 1px solid #ffffff80; border-radius: 20px; background: #ffffffdf; color: #426176; font-size: 11px; font-weight: 700; backdrop-filter: blur(8px); }
+.artInfo { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 10px 2px 0; }
+.artInfo h3 { margin: 0; overflow: hidden; color: #36566b; font-size: 13px; font-weight: 750; text-overflow: ellipsis; white-space: nowrap; }
+.artInfo span { flex: 0 0 auto; color: #8a9ba5; font-size: 12px; }
+.empty { min-height: 280px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 35px 20px; border: 1px dashed #dce7ed; border-radius: 20px; background: #fbfcfd; text-align: center; }
+.emptyIcon, .notFoundIcon { display: grid; width: 54px; height: 54px; place-items: center; border-radius: 18px; background: #eaf4f8; color: #438bb5; font-size: 28px; }
+.empty h3 { margin: 17px 0 6px; color: #36566b; font-size: 18px; }
+.empty p { max-width: 420px; margin: 0; color: #84949f; font-size: 13px; line-height: 1.6; }
+.textLink { margin-top: 16px; color: #287fb7; font-size: 13px; font-weight: 750; text-decoration: none; }
+.mockNote { margin: 24px 0 0; color: #a0adb5; font-size: 11px; text-align: center; }
+.statePage { min-height: 62vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px 20px; color: #29485f; text-align: center; }
+.statePage h1 { margin: 18px 0 6px; font-size: 27px; }.statePage p { margin: 0 0 20px; color: #83939e; font-size: 14px; }
+.loader { width: 34px; height: 34px; border: 3px solid #dcebf3; border-top-color: #287fb7; border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (max-width: 700px) { .page { width: min(100% - 32px, 1360px); padding-top: 20px; }.cover { height: 150px; }.profileMain { padding: 0 20px 24px; }.avatar { left: 20px; top: -48px; width: 100px; height: 100px; border-width: 5px; }.profileActions { min-height: 72px; }.identity h1 { font-size: 26px; }.bio { font-size: 14px; }.stats { gap: 22px; }.gallerySection { margin-top: 34px; }.galleryHeading h2 { font-size: 24px; }.masonry { columns: 2 145px; column-gap: 12px; }.artImage.tall { height: 250px; }.artImage.medium { height: 205px; }.artImage.short { height: 165px; } }
+@media (max-width: 420px) { .stats { gap: 16px; }.stats strong { font-size: 18px; }.stats span { font-size: 11px; }.meta { gap: 8px 14px; }.profileActions .primaryButton, .profileActions .secondaryButton { min-height: 39px; padding: 0 13px; font-size: 12px; } }

@@ -1,13 +1,19 @@
 import { useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { mockArts } from '../model/mockArts';
 import styles from './HomePage.module.css';
 
 const categories = ['Для вас', 'Иллюстрация', 'Цифровое искусство', 'Фотография', 'Дизайн', 'Концепт-арт'];
+const SAVED_KEY = 'artship_mock_saved_arts';
+
+function readSavedIds() {
+  try { return JSON.parse(localStorage.getItem(SAVED_KEY) || '[]'); }
+  catch { return []; }
+}
 
 export function HomePage() {
   const [activeCategory, setActiveCategory] = useState('Для вас');
-  const [savedIds, setSavedIds] = useState([]);
+  const [savedIds, setSavedIds] = useState(readSavedIds);
   const [searchParams] = useSearchParams();
   const query = (searchParams.get('q') || '').toLowerCase();
 
@@ -18,7 +24,11 @@ export function HomePage() {
   }), [activeCategory, query]);
 
   function toggleSave(id) {
-    setSavedIds((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id]);
+    setSavedIds((current) => {
+      const next = current.includes(id) ? current.filter((item) => item !== id) : [...current, id];
+      localStorage.setItem(SAVED_KEY, JSON.stringify(next));
+      return next;
+    });
   }
 
   return (
@@ -62,7 +72,7 @@ export function HomePage() {
                 </div>
                 <div className={styles.cardInfo}>
                   <div className={styles.cardTitleRow}><h3>{art.title}</h3><span>♡ {art.likes}</span></div>
-                  <p>@{art.author}</p>
+                  <p><Link to={`/profile/${encodeURIComponent(art.author)}`}>@{art.author}</Link></p>
                 </div>
               </article>
             ))}
