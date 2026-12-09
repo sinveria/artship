@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../../../features/auth/model/AuthContext';
 import { getProfileByUsername } from '../../../entities/user/api/userApi';
 import { mockArts } from '../../../shared/mocks/mockArts';
@@ -21,7 +21,8 @@ function formatNumber(value) {
 
 export function ProfilePage() {
   const { username = '' } = useParams();
-  const { user, isAuthenticated } = useAuth();
+  const { user } = useAuth();
+  const navigate = useNavigate();
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('works');
@@ -106,7 +107,7 @@ export function ProfilePage() {
           </div>
           <div className={styles.profileActions}>
             {isOwnProfile
-              ? <button className={styles.secondaryButton} type="button" disabled>Редактировать профиль</button>
+              ? <button className={styles.secondaryButton} type="button" onClick={() => navigate('/profile-setup')}>Редактировать профиль</button>
               : <button className={styles.primaryButton} type="button" onClick={(event) => {
                   event.currentTarget.textContent = event.currentTarget.textContent === 'Подписаться' ? 'Вы подписаны' : 'Подписаться';
                 }}>Подписаться</button>}
@@ -117,9 +118,16 @@ export function ProfilePage() {
             <p className={styles.bio}>{profile.bio}</p>
             <div className={styles.meta}>
               {profile.location && <span><span aria-hidden="true">⌖</span>{profile.location}</span>}
-              {profile.website && <span><span aria-hidden="true">↗</span>{profile.website}</span>}
+              {profile.website && <a href={/^https?:\/\//i.test(profile.website) ? profile.website : `https://${profile.website}`} target="_blank" rel="noreferrer"><span aria-hidden="true">↗</span>{profile.website.replace(/^https?:\/\//i, '')}</a>}
               {profile.joinedAt && <span><span aria-hidden="true">◷</span>На ArtShip с {new Date(profile.joinedAt).toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' })}</span>}
             </div>
+            {profile.socialLinks && Object.entries(profile.socialLinks).filter(([, value]) => value).length > 0 && (
+              <div className={styles.socialLinks}>
+                {Object.entries(profile.socialLinks).filter(([, value]) => value).map(([network, url]) => (
+                  <a key={network} href={url} target="_blank" rel="noreferrer">{network.charAt(0).toUpperCase() + network.slice(1)} <span aria-hidden="true">↗</span></a>
+                ))}
+              </div>
+            )}
           </div>
           <div className={styles.stats}>
             <div><strong>{formatNumber(arts.length)}</strong><span>публикаций</span></div>

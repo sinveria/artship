@@ -1,5 +1,11 @@
 import { createContext, useContext, useMemo, useState } from 'react';
-import { getCurrentUser, login as loginRequest, logout as logoutRequest, register as registerRequest } from '../api/AuthApi';
+import {
+  getCurrentUser,
+  login as loginRequest,
+  logout as logoutRequest,
+  register as registerRequest,
+  updateUserProfile,
+} from '../api/AuthApi';
 
 const AuthContext = createContext(null);
 
@@ -16,12 +22,27 @@ export function AuthProvider({ children }) {
     return registerRequest(payload);
   }
 
+  async function updateProfile(profileData) {
+    if (!user?.id) throw new Error('Сначала войдите в аккаунт.');
+    const updatedUser = await updateUserProfile(user.id, profileData);
+    setUser(updatedUser);
+    return updatedUser;
+  }
+
   async function signOut() {
     await logoutRequest();
     setUser(null);
   }
 
-  const value = useMemo(() => ({ user, isAuthenticated: Boolean(user), signIn, signUp, signOut }), [user]);
+  const value = useMemo(() => ({
+    user,
+    isAuthenticated: Boolean(user),
+    signIn,
+    signUp,
+    signOut,
+    updateProfile,
+  }), [user]);
+
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

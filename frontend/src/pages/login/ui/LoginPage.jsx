@@ -20,8 +20,8 @@ export function LoginPage() {
     setError('');
     setLoading(true);
     try {
-      await signIn(form);
-      navigate('/');
+      const result = await signIn(form);
+      navigate(result.user.profileCompleted ? '/' : '/profile-setup', { replace: true });
     } catch (err) {
       setError(err.message || 'Не удалось войти. Проверьте данные.');
     } finally {
@@ -35,7 +35,7 @@ export function LoginPage() {
         <span className={styles.eyebrow}>СНОВА РАДЫ ВАС ВИДЕТЬ</span>
         <h1>Войти в ArtShip</h1>
         <p className={styles.subtitle}>Продолжайте собирать вдохновение и делиться творчеством.</p>
-        {location.state?.registered && <p className={styles.success}>Аккаунт создан. Теперь войдите, используя свою почту или имя пользователя.</p>}
+        {location.state?.registered && <p className={styles.success}>Аккаунт создан. Войдите, чтобы настроить профиль.</p>}
         <form className={styles.form} onSubmit={submit}>
           <label>Почта или имя пользователя
             <input name="identifier" autoComplete="username" value={form.identifier} onChange={update} placeholder="you@example.com" required />

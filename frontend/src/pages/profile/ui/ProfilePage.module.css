@@ -10,7 +10,7 @@
 .primaryButton, .secondaryButton { min-height: 44px; padding: 0 20px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 13px; font-weight: 750; text-decoration: none; cursor: pointer; transition: .18s ease; }
 .primaryButton { background: #287fb7; color: #fff; box-shadow: 0 6px 16px #287fb729; }
 .primaryButton:hover { background: #206e9f; transform: translateY(-1px); }
-.secondaryButton { border: 1px solid #dce6ec; background: #f7fafb; color: #456477; cursor: default; }
+.secondaryButton { border: 1px solid #dce6ec; background: #f7fafb; color: #456477; cursor: pointer; }
 .identity { max-width: 760px; }
 .handle { margin: 0 0 5px; color: #7190a3; font-size: 13px; font-weight: 700; }
 .identity h1 { margin: 0; color: #23465f; font-size: clamp(26px, 3vw, 34px); letter-spacing: -1.1px; }
@@ -54,3 +54,8 @@
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (max-width: 700px) { .page { width: min(100% - 32px, 1360px); padding-top: 20px; }.cover { height: 150px; }.profileMain { padding: 0 20px 24px; }.avatar { left: 20px; top: -48px; width: 100px; height: 100px; border-width: 5px; }.profileActions { min-height: 72px; }.identity h1 { font-size: 26px; }.bio { font-size: 14px; }.stats { gap: 22px; }.gallerySection { margin-top: 34px; }.galleryHeading h2 { font-size: 24px; }.masonry { columns: 2 145px; column-gap: 12px; }.artImage.tall { height: 250px; }.artImage.medium { height: 205px; }.artImage.short { height: 165px; } }
 @media (max-width: 420px) { .stats { gap: 16px; }.stats strong { font-size: 18px; }.stats span { font-size: 11px; }.meta { gap: 8px 14px; }.profileActions .primaryButton, .profileActions .secondaryButton { min-height: 39px; padding: 0 13px; font-size: 12px; } }
+.meta a { display: inline-flex; align-items: center; gap: 7px; color: #4386aa; text-decoration: none; }
+.meta a:hover { text-decoration: underline; }
+.socialLinks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 15px; }
+.socialLinks a { display: inline-flex; align-items: center; gap: 7px; padding: 7px 11px; border: 1px solid #e2edf2; border-radius: 20px; background: #f8fbfc; color: #4b7f9d; font-size: 11px; font-weight: 750; text-decoration: none; }
+.socialLinks a:hover { border-color: #b7d6e6; background: #eef7fb; }

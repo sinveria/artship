@@ -4,6 +4,7 @@ import { HomePage } from '@/pages/home';
 import { LoginPage } from '@/pages/login';
 import { RegisterPage } from '@/pages/register';
 import { ProfilePage } from '@/pages/profile';
+import { ProfileSetupPage } from '@/pages/profile-setup';
 import { NotFoundPage } from '@/pages/not-found';
 
 function AppLayout({ children }) {
@@ -16,6 +17,7 @@ export function AppRouter() {
       <Route path="/" element={<AppLayout><HomePage /></AppLayout>} />
       <Route path="/login" element={<AppLayout><LoginPage /></AppLayout>} />
       <Route path="/register" element={<AppLayout><RegisterPage /></AppLayout>} />
+      <Route path="/profile-setup" element={<AppLayout><ProfileSetupPage /></AppLayout>} />
       <Route path="/profile/:username" element={<AppLayout><ProfilePage /></AppLayout>} />
       <Route path="/create" element={<AppLayout><main className="placeholder-page"><h1>Создание публикации</h1><p>Этот раздел добавим следующим этапом.</p></main></AppLayout>} />
       <Route path="/collections" element={<AppLayout><main className="placeholder-page"><h1>Коллекции</h1><p>Этот раздел добавим следующим этапом.</p></main></AppLayout>} />
