@@ -19,11 +19,6 @@
 .feedHeading .eyebrow { margin-bottom: 7px; }
 .feedHeading h2 { margin: 0; color: #23465f; font-size: 27px; letter-spacing: -.8px; }
 .resultCount { padding-bottom: 4px; color: #81919e; font-size: 13px; }
-.categories { display: flex; gap: 8px; overflow-x: auto; padding: 20px 0 23px; scrollbar-width: none; }
-.categories::-webkit-scrollbar { display: none; }
-.category { flex: 0 0 auto; padding: 10px 16px; border: 1px solid #e5ebef; border-radius: 30px; background: #fff; color: #607789; font: inherit; font-size: 12px; font-weight: 650; cursor: pointer; transition: .18s ease; }
-.category:hover { border-color: #a9cfe5; color: #2475a8; }
-.categoryActive { border-color: #287db6; background: #287db6; color: #fff; }
 .masonry { columns: 5 190px; column-gap: 19px; }
 .artCard { display: inline-block; width: 100%; margin: 0 0 22px; break-inside: avoid; }
 .imageWrap { position: relative; overflow: hidden; width: 100%; border-radius: 17px; background: #e7edf1; }

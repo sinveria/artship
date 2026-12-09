@@ -6,7 +6,6 @@ import styles from './CreatePage.module.css';
 
 const MAX_FILE_SIZE = 12 * 1024 * 1024;
 const MAX_IMAGE_EDGE = 1800;
-const CATEGORIES = ['Иллюстрация', 'Цифровое искусство', 'Фотография', 'Дизайн', 'Концепт-арт', '3D и дизайн', 'Графика', 'Другое'];
 
 // Аналогичный подход уже используется в ProfileSetupPage: FileReader + canvas + JPEG data URL.
 function readImage(file) {
@@ -43,7 +42,6 @@ export function CreatePage() {
   const [imageName, setImageName] = useState('');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [category, setCategory] = useState(CATEGORIES[0]);
   const [tagInput, setTagInput] = useState('');
   const [tags, setTags] = useState([]);
   const [isPublic, setIsPublic] = useState(true);
@@ -96,7 +94,7 @@ export function CreatePage() {
       await artApi.create({
         title: title.trim(), description: description.trim(), image,
         author: user.username, authorId: user.id, authorName: user.displayName || user.username,
-        category, tags, isPublic,
+        tags, isPublic,
       });
       navigate(`/profile/${encodeURIComponent(user.username)}`, { state: { notice: 'Публикация сохранена.' } });
     } catch (err) {
@@ -135,7 +133,6 @@ export function CreatePage() {
           <div className={styles.sectionHeading}><span>02</span><div><h2>О публикации</h2><p>Добавь детали, чтобы работу было проще найти.</p></div></div>
           <label className={styles.field}>Название работы<input value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Например, Тихий город" maxLength={100} required /><small>{title.length}/100</small></label>
           <label className={styles.field}>Описание<textarea value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Расскажи о своей идее, процессе или инструментах…" rows={5} maxLength={1200} /><small>{description.length}/1200</small></label>
-          <label className={styles.field}>Категория<select value={category} onChange={(event) => setCategory(event.target.value)}>{CATEGORIES.map((item) => <option key={item}>{item}</option>)}</select></label>
           <div className={styles.field}><span className={styles.fieldLabel}>Теги</span><div className={styles.tagInput}><div className={styles.tagList}>{tags.map((tag) => <button type="button" key={tag} onClick={() => setTags((current) => current.filter((item) => item !== tag))}>#{tag} <span>×</span></button>)}<input value={tagInput} onChange={(event) => setTagInput(event.target.value)} onKeyDown={handleTagKeyDown} onBlur={() => tagInput.trim() && addTag()} placeholder={tags.length ? 'Добавить тег…' : 'Например, digitalart'} /></div></div><small>Нажми Enter, чтобы добавить тег. До 10 тегов.</small></div>
           <div className={styles.visibility}>
             <div><strong>Публичная публикация</strong><p>{isPublic ? 'Работу смогут увидеть другие пользователи.' : 'Работа будет видна только тебе.'}</p></div>

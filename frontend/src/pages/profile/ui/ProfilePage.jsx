@@ -162,7 +162,6 @@ export function ProfilePage() {
               <article className={styles.artCard} key={art.id}>
                 <div className={`${styles.artImage} ${styles[art.height]}`}>
                   <img src={art.image} alt={art.title} loading="lazy" />
-                  <span className={styles.category}>{art.category}</span>
                 </div>
                 <div className={styles.artInfo}>
                   <h3>{art.title}</h3>

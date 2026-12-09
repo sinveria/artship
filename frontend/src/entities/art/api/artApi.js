@@ -5,7 +5,12 @@ const STORAGE_KEY = 'artship_mock_arts_v1';
 function readStoredArts() {
   try {
     const value = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-    return Array.isArray(value) ? value : [];
+    if (!Array.isArray(value)) return [];
+    return value.map((art) => {
+      const normalized = { ...art };
+      delete normalized.category;
+      return normalized;
+    });
   } catch {
     return [];
   }
@@ -28,9 +33,11 @@ export const artApi = {
   },
   async create(payload) {
     const arts = readStoredArts();
+    const publication = { ...payload };
+    delete publication.category;
     const created = {
       id: `local-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      ...payload,
+      ...publication,
       createdAt: new Date().toISOString(),
       likes: 0,
       source: 'local',

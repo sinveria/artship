@@ -1,9 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { artApi } from '../../../entities/art/api/artApi';
 import { mockArts } from '../model/mockArts';
 import styles from './HomePage.module.css';
 
-const categories = ['Для вас', 'Иллюстрация', 'Цифровое искусство', 'Фотография', 'Дизайн', 'Концепт-арт'];
 const SAVED_KEY = 'artship_mock_saved_arts';
 
 function readSavedIds() {
@@ -11,17 +11,54 @@ function readSavedIds() {
   catch { return []; }
 }
 
+function getLocalArtHeight(art) {
+  if (art.height) return art.height;
+  const value = String(art.id || art.createdAt || art.title || '').length % 3;
+  return value === 0 ? 'tall' : value === 1 ? 'medium' : 'short';
+}
+
+function normalizeLocalArt(art) {
+  return {
+    ...art,
+    author: art.author || art.authorUsername || 'artship.user',
+    likes: Number(art.likes) || 0,
+    height: getLocalArtHeight(art),
+    isLocalPublication: true,
+  };
+}
+
 export function HomePage() {
-  const [activeCategory, setActiveCategory] = useState('Для вас');
   const [savedIds, setSavedIds] = useState(readSavedIds);
+  const [localArts, setLocalArts] = useState([]);
   const [searchParams] = useSearchParams();
   const query = (searchParams.get('q') || '').toLowerCase();
 
-  const arts = useMemo(() => mockArts.filter((art) => {
-    const matchesCategory = activeCategory === 'Для вас' || art.category === activeCategory;
-    const matchesQuery = !query || `${art.title} ${art.author} ${art.category}`.toLowerCase().includes(query);
-    return matchesCategory && matchesQuery;
-  }), [activeCategory, query]);
+  useEffect(() => {
+    let cancelled = false;
+    artApi.getAll()
+      .then((items) => {
+        if (!cancelled) setLocalArts(Array.isArray(items) ? items.map(normalizeLocalArt) : []);
+      })
+      .catch(() => {
+        if (!cancelled) setLocalArts([]);
+      });
+    return () => { cancelled = true; };
+  }, []);
+
+  const arts = useMemo(() => {
+    const publicLocalArts = localArts.filter((art) => art.isPublic !== false);
+    const combined = [...publicLocalArts, ...mockArts];
+    return combined
+      .filter((art) => {
+        const searchable = `${art.title || ''} ${art.author || ''} ${art.description || ''} ${(art.tags || []).join(' ')}`.toLowerCase();
+        return !query || searchable.includes(query);
+      })
+      .sort((a, b) => {
+        if (a.isLocalPublication && !b.isLocalPublication) return -1;
+        if (!a.isLocalPublication && b.isLocalPublication) return 1;
+        return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
+      });
+  }, [localArts, query]);
 
   function toggleSave(id) {
     setSavedIds((current) => {
@@ -50,19 +87,11 @@ export function HomePage() {
           <div><p className={styles.eyebrow}>ЛЕНТА СООБЩЕСТВА</p><h2>Вдохновение для тебя</h2></div>
           <span className={styles.resultCount}>{arts.length} работ</span>
         </div>
-        <div className={styles.categories} role="tablist" aria-label="Категории работ">
-          {categories.map((category) => (
-            <button key={category} type="button" role="tab" aria-selected={activeCategory === category}
-              className={`${styles.category} ${activeCategory === category ? styles.categoryActive : ''}`}
-              onClick={() => setActiveCategory(category)}>{category}</button>
-          ))}
-        </div>
-
         {arts.length ? (
           <div className={styles.masonry}>
             {arts.map((art) => (
               <article className={styles.artCard} key={art.id}>
-                <div className={`${styles.imageWrap} ${styles[art.height]}`}>
+                <div className={`${styles.imageWrap} ${styles[art.height || 'medium']}`}>
                   <img src={art.image} alt={art.title} loading="lazy" />
                   <button type="button" onClick={() => toggleSave(art.id)}
                     className={`${styles.saveButton} ${savedIds.includes(art.id) ? styles.saved : ''}`}
@@ -71,16 +100,16 @@ export function HomePage() {
                   </button>
                 </div>
                 <div className={styles.cardInfo}>
-                  <div className={styles.cardTitleRow}><h3>{art.title}</h3><span>♡ {art.likes}</span></div>
+                  <div className={styles.cardTitleRow}><h3>{art.title}</h3><span>♡ {art.likes || 0}</span></div>
                   <p><Link to={`/profile/${encodeURIComponent(art.author)}`}>@{art.author}</Link></p>
                 </div>
               </article>
             ))}
           </div>
         ) : (
-          <div className={styles.empty}><span>⌕</span><h3>Ничего не найдено</h3><p>Попробуй изменить запрос или выбрать другую категорию.</p></div>
+          <div className={styles.empty}><span>⌕</span><h3>Ничего не найдено</h3><p>Попробуй изменить поисковый запрос.</p></div>
         )}
-        <p className={styles.mockNotice}>Сейчас отображаются демонстрационные работы. Подключение API добавим отдельным этапом.</p>
+        <p className={styles.mockNotice}>Лента объединяет демонстрационные работы и твои публикации, сохранённые в этом браузере.</p>
       </section>
     </main>
   );
