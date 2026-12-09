@@ -38,3 +38,147 @@
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (max-width: 850px) { .page { width: min(100% - 30px, 700px); padding-top: 18px; }.post { grid-template-columns: 1fr; min-height: 0; }.imagePanel { min-height: 0; max-height: 680px; padding: 14px; }.mainImage { max-height: 650px; }.details { padding: 22px; }.content { padding: 23px 0; } }
 @media (max-width: 480px) { .page { width: min(100% - 22px, 700px); }.authorRow { gap: 9px; }.authorAvatar { width: 42px; height: 42px; flex-basis: 42px; }.profileLink { padding: 8px; font-size: 10px; }.details { padding: 18px 16px; }.footer { align-items: flex-start; flex-direction: column; }.saveButton { width: 100%; justify-content: center; } }
+
+.ownerActions { display: flex; flex-wrap: wrap; gap: 9px; padding: 16px 0 0; }
+.editButton, .deleteButton { min-height: 36px; padding: 0 12px; border: 1px solid #dfe9ee; border-radius: 10px; background: #fff; color: #477b99; font: inherit; font-size: 11px; font-weight: 750; cursor: pointer; }
+.editButton:hover { border-color: #b8d6e6; background: #f3f9fc; }
+.deleteButton { border-color: #f0dddd; color: #b45b63; }
+.deleteButton:hover { border-color: #e6bfc2; background: #fff7f7; }
+.deleteButton:disabled { opacity: .55; cursor: wait; }
+.editForm { display: grid; gap: 16px; padding-top: 24px; }
+.editHeading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.editHeading span { color: #8ca4b2; font-size: 9px; font-weight: 800; letter-spacing: .15em; }
+.editHeading h2 { margin: 5px 0 0; color: #294b63; font-size: 20px; }
+.cancelIcon { width: 30px; height: 30px; border: 0; border-radius: 9px; background: #f1f6f8; color: #6d8796; font-size: 22px; cursor: pointer; }
+.editField { display: grid; gap: 7px; color: #587487; font-size: 11px; font-weight: 750; }
+.editField input, .editField textarea { width: 100%; box-sizing: border-box; padding: 11px 12px; border: 1px solid #dfe9ee; border-radius: 10px; outline: none; background: #fff; color: #29485f; font: inherit; font-size: 13px; font-weight: 450; resize: vertical; }
+.editField input:focus, .editField textarea:focus { border-color: #8fc1dc; box-shadow: 0 0 0 3px #eaf5fa; }
+.editField small, .editImageRow small, .visibilityToggle small { color: #91a2ac; font-size: 10px; font-weight: 450; }
+.editImageRow { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.editImageRow > div { display: grid; gap: 4px; color: #587487; font-size: 11px; }
+.changeImageButton { padding: 8px 11px; border: 1px solid #dfe9ee; border-radius: 9px; background: #fff; color: #397da5; font: inherit; font-size: 11px; font-weight: 750; cursor: pointer; }
+.editPreview { display: block; max-width: 100%; max-height: 220px; justify-self: start; border-radius: 10px; object-fit: contain; }
+.visibilityToggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px; border: 1px solid #e8eef1; border-radius: 11px; }
+.visibilityToggle span { display: grid; gap: 4px; color: #45677d; font-size: 11px; }
+.visibilityToggle input { width: 17px; height: 17px; accent-color: #287fb7; }
+.editError, .inlineError { margin: 0; color: #b45b63; font-size: 11px; line-height: 1.5; }
+.editFooter { display: flex; justify-content: flex-end; gap: 9px; padding-top: 5px; }
+.cancelButton, .submitButton { min-height: 39px; padding: 0 13px; border: 1px solid #dfe9ee; border-radius: 10px; background: #fff; color: #587487; font: inherit; font-size: 11px; font-weight: 750; cursor: pointer; }
+.submitButton { border-color: #287fb7; background: #287fb7; color: #fff; }
+.submitButton:disabled { opacity: .6; cursor: wait; }
+@media (max-width: 480px) { .ownerActions { flex-direction: column; }.editButton, .deleteButton { width: 100%; }.editFooter { flex-direction: column-reverse; }.cancelButton, .submitButton { width: 100%; } }
+
+
+/* Confirmation dialog for deleting an artwork */
+.modalOverlay {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 22px;
+  background: rgba(25, 48, 65, .42);
+  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(7px);
+  animation: modalFadeIn .18s ease-out;
+}
+.confirmModal {
+  width: min(100%, 430px);
+  box-sizing: border-box;
+  padding: 34px 34px 28px;
+  border: 1px solid rgba(255,255,255,.82);
+  border-radius: 25px;
+  background: #fff;
+  box-shadow: 0 28px 90px rgba(27, 55, 75, .24);
+  text-align: center;
+  animation: modalRiseIn .22s ease-out;
+}
+.confirmIcon {
+  display: grid;
+  width: 62px;
+  height: 62px;
+  place-items: center;
+  margin: 0 auto 20px;
+  border: 1px solid #f4dddd;
+  border-radius: 20px;
+  background: linear-gradient(145deg, #fff8f8, #fff0f0);
+  color: #c36b72;
+}
+.confirmIcon svg { width: 31px; height: 31px; }
+.confirmEyebrow {
+  color: #9aabb5;
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: .16em;
+}
+.confirmModal h2 {
+  margin: 9px 0 10px;
+  color: #29485f;
+  font-size: 23px;
+  font-weight: 800;
+  letter-spacing: -.55px;
+}
+.confirmModal > p {
+  margin: 0;
+  color: #718795;
+  font-size: 13px;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+.confirmModal .confirmError {
+  margin-top: 14px;
+  padding: 10px 12px;
+  border: 1px solid #f0dada;
+  border-radius: 10px;
+  background: #fff8f8;
+  color: #b45b63;
+  font-size: 11px;
+}
+.confirmActions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 27px;
+}
+.keepButton, .confirmDeleteButton {
+  display: inline-flex;
+  min-height: 45px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 15px;
+  border: 1px solid #dfe9ee;
+  border-radius: 12px;
+  background: #fff;
+  color: #527286;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 750;
+  cursor: pointer;
+  transition: background .16s ease, border-color .16s ease, transform .16s ease;
+}
+.keepButton:hover:not(:disabled) { border-color: #c8dce6; background: #f5fafc; }
+.confirmDeleteButton {
+  border-color: #bd626b;
+  background: linear-gradient(135deg, #c9787e, #b95e68);
+  color: #fff;
+  box-shadow: 0 7px 16px rgba(185, 94, 104, .18);
+}
+.confirmDeleteButton:hover:not(:disabled) { border-color: #a94e58; background: linear-gradient(135deg, #c06b73, #ad515c); transform: translateY(-1px); }
+.keepButton:disabled, .confirmDeleteButton:disabled { opacity: .65; cursor: wait; }
+.buttonSpinner {
+  width: 13px;
+  height: 13px;
+  border: 2px solid rgba(255,255,255,.4);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin .7s linear infinite;
+}
+@keyframes modalFadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes modalRiseIn { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@media (max-width: 480px) {
+  .confirmModal { padding: 29px 22px 22px; border-radius: 21px; }
+  .confirmModal h2 { font-size: 21px; }
+  .confirmActions { grid-template-columns: 1fr; margin-top: 23px; }
+  .keepButton, .confirmDeleteButton { width: 100%; }
+}

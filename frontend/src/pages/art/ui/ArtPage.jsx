@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { artApi } from '../../../entities/art/api/artApi';
 import { getProfileByUsername } from '../../../entities/user/api/userApi';
@@ -6,6 +6,8 @@ import { useAuth } from '../../../features/auth/model/AuthContext';
 import styles from './ArtPage.module.css';
 
 const SAVED_KEY = 'artship_mock_saved_arts';
+const MAX_FILE_SIZE = 12 * 1024 * 1024;
+const MAX_IMAGE_EDGE = 1800;
 
 function readSavedIds() {
   try {
@@ -23,14 +25,51 @@ function formatDate(value) {
   return new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }).format(date);
 }
 
+function readImage(file) {
+  return new Promise((resolve, reject) => {
+    if (!file) return resolve('');
+    if (!file.type.startsWith('image/')) return reject(new Error('Выбери файл изображения.'));
+    if (file.size > MAX_FILE_SIZE) return reject(new Error('Размер изображения не должен превышать 12 МБ.'));
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Не удалось прочитать изображение.'));
+    reader.onload = () => {
+      const image = new Image();
+      image.onerror = () => reject(new Error('Не удалось открыть изображение.'));
+      image.onload = () => {
+        const scale = Math.min(1, MAX_IMAGE_EDGE / Math.max(image.width, image.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(image.width * scale));
+        canvas.height = Math.max(1, Math.round(image.height * scale));
+        const context = canvas.getContext('2d');
+        if (!context) return reject(new Error('Браузер не смог обработать изображение.'));
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', 0.78));
+      };
+      image.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
 export function ArtPage() {
   const { artId = '' } = useParams();
   const { user } = useAuth();
   const navigate = useNavigate();
+  const imageInput = useRef(null);
   const [art, setArt] = useState(null);
   const [authorProfile, setAuthorProfile] = useState(null);
   const [savedIds, setSavedIds] = useState(readSavedIds);
   const [loading, setLoading] = useState(true);
+  const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [error, setError] = useState('');
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [tagsInput, setTagsInput] = useState('');
+  const [isPublic, setIsPublic] = useState(true);
+  const [image, setImage] = useState('');
 
   useEffect(() => {
     let cancelled = false;
@@ -65,16 +104,95 @@ export function ArtPage() {
     return () => { cancelled = true; };
   }, [artId, user]);
 
+  useEffect(() => {
+    if (!confirmDeleteOpen || deleting) return undefined;
+    function handleKeyDown(event) {
+      if (event.key === 'Escape') setConfirmDeleteOpen(false);
+    }
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [confirmDeleteOpen, deleting]);
+
   const isOwner = Boolean(user && art && (
     (art.authorId && String(art.authorId) === String(user.id))
     || art.author?.toLowerCase() === user.username?.toLowerCase()
   ));
+  const canManage = isOwner && (art?.source === 'local' || String(art?.id).startsWith('local-'));
   const isPrivate = art?.isPublic === false || art?.visibility === 'private';
   const canView = !isPrivate || isOwner;
   const authorName = authorProfile?.displayName || art?.authorName || art?.author || 'Автор ArtShip';
   const authorUsername = art?.author || authorProfile?.username || '';
   const authorAvatar = authorProfile?.avatar || '';
   const tags = useMemo(() => Array.isArray(art?.tags) ? art.tags : [], [art]);
+
+  function startEditing() {
+    setTitle(art.title || '');
+    setDescription(art.description || '');
+    setTagsInput((art.tags || []).join(', '));
+    setIsPublic(art.isPublic !== false && art.visibility !== 'private');
+    setImage(art.image || '');
+    setError('');
+    setEditing(true);
+  }
+
+  function cancelEditing() {
+    setEditing(false);
+    setError('');
+  }
+
+  async function handleImageChange(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setError('');
+    try {
+      setImage(await readImage(file));
+    } catch (err) {
+      setError(err.message || 'Не удалось загрузить изображение.');
+    } finally {
+      event.target.value = '';
+    }
+  }
+
+  async function saveChanges(event) {
+    event.preventDefault();
+    setError('');
+    if (title.trim().length < 2) return setError('Название должно содержать не менее двух символов.');
+    if (!image) return setError('Добавь изображение публикации.');
+    const normalizedTags = [...new Set(tagsInput.split(',').map((tag) => tag.trim().replace(/^#/, '').slice(0, 24)).filter(Boolean))].slice(0, 10);
+    setSaving(true);
+    try {
+      const updated = await artApi.update(art.id, {
+        title: title.trim(),
+        description: description.trim(),
+        tags: normalizedTags,
+        isPublic,
+        image,
+      });
+      setArt(updated);
+      setEditing(false);
+    } catch (err) {
+      setError(err.message || 'Не удалось сохранить изменения.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function deletePublication() {
+    setDeleting(true);
+    setError('');
+    try {
+      await artApi.remove(art.id);
+      setSavedIds((current) => {
+        const next = current.filter((id) => String(id) !== String(art.id));
+        localStorage.setItem(SAVED_KEY, JSON.stringify(next));
+        return next;
+      });
+      navigate(`/profile/${encodeURIComponent(user.username)}`, { replace: true, state: { notice: 'Публикация удалена.' } });
+    } catch (err) {
+      setError(err.message || 'Не удалось удалить публикацию.');
+      setDeleting(false);
+    }
+  }
 
   function toggleSave() {
     if (!art) return;
@@ -138,22 +256,95 @@ export function ArtPage() {
             <Link to={`/profile/${encodeURIComponent(authorUsername)}`} className={styles.profileLink}>Профиль автора <span>↗</span></Link>
           </div>
 
-          <div className={styles.content}>
-            <h1>{art.title || 'Без названия'}</h1>
-            {art.createdAt && <p className={styles.date}>{formatDate(art.createdAt)}</p>}
-            {art.description && <p className={styles.description}>{art.description}</p>}
-            {tags.length > 0 && <div className={styles.tags}>{tags.map((tag) => <span key={tag}>#{tag}</span>)}</div>}
-          </div>
+          {canManage && !editing && (
+            <div className={styles.ownerActions}>
+              <button type="button" className={styles.editButton} onClick={startEditing}>✎ Редактировать</button>
+              <button type="button" className={styles.deleteButton} onClick={() => setConfirmDeleteOpen(true)} disabled={deleting}>{deleting ? 'Удаляем…' : 'Удалить публикацию'}</button>
+            </div>
+          )}
 
-          <div className={styles.footer}>
-            <div className={styles.engagement}><span>♡</span><strong>{Number(art.likes) || 0}</strong><span>отметок нравится</span></div>
-            <button type="button" onClick={toggleSave} className={`${styles.saveButton} ${isSaved ? styles.saved : ''}`}>
-              <span>{isSaved ? '♥' : '♡'}</span>{isSaved ? 'Сохранено' : 'Сохранить'}
-            </button>
-          </div>
-          <div className={styles.authorNote}>Работа опубликована на ArtShip. Поддержи автора, посетив его профиль.</div>
+          {editing ? (
+            <form className={styles.editForm} onSubmit={saveChanges}>
+              <div className={styles.editHeading}><div><span>РЕДАКТИРОВАНИЕ</span><h2>Изменить публикацию</h2></div><button type="button" className={styles.cancelIcon} onClick={cancelEditing} aria-label="Закрыть редактирование">×</button></div>
+              <label className={styles.editField}>Название<input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={100} required /></label>
+              <label className={styles.editField}>Описание<textarea value={description} onChange={(event) => setDescription(event.target.value)} rows={5} maxLength={1200} /></label>
+              <label className={styles.editField}>Теги<input value={tagsInput} onChange={(event) => setTagsInput(event.target.value)} placeholder="иллюстрация, digitalart, concept" /><small>Разделяй теги запятыми. До 10 тегов.</small></label>
+              <div className={styles.editImageRow}><div><strong>Изображение</strong><small>Можно оставить текущее или заменить его.</small></div><button type="button" className={styles.changeImageButton} onClick={() => imageInput.current?.click()}>Заменить</button><input ref={imageInput} type="file" accept="image/*" onChange={handleImageChange} hidden /></div>
+              {image && <img className={styles.editPreview} src={image} alt="Предпросмотр изображения" />}
+              <label className={styles.visibilityToggle}><span><strong>Публичная публикация</strong><small>{isPublic ? 'Видна всем пользователям' : 'Видна только тебе'}</small></span><input type="checkbox" checked={isPublic} onChange={(event) => setIsPublic(event.target.checked)} /></label>
+              {error && <p className={styles.editError} role="alert">{error}</p>}
+              <div className={styles.editFooter}><button type="button" className={styles.cancelButton} onClick={cancelEditing}>Отмена</button><button type="submit" className={styles.submitButton} disabled={saving}>{saving ? 'Сохраняем…' : 'Сохранить изменения'}</button></div>
+            </form>
+          ) : (
+            <>
+              <div className={styles.content}>
+                <h1>{art.title || 'Без названия'}</h1>
+                {art.createdAt && <p className={styles.date}>{formatDate(art.createdAt)}</p>}
+                {art.description && <p className={styles.description}>{art.description}</p>}
+                {tags.length > 0 && <div className={styles.tags}>{tags.map((tag) => <span key={tag}>#{tag}</span>)}</div>}
+              </div>
+
+              <div className={styles.footer}>
+                <div className={styles.engagement}><span>♡</span><strong>{Number(art.likes) || 0}</strong><span>отметок нравится</span></div>
+                <button type="button" onClick={toggleSave} className={`${styles.saveButton} ${isSaved ? styles.saved : ''}`}>
+                  <span>{isSaved ? '♥' : '♡'}</span>{isSaved ? 'Сохранено' : 'Сохранить'}
+                </button>
+              </div>
+              <div className={styles.authorNote}>Работа опубликована на ArtShip. Поддержи автора, посетив его профиль.</div>
+            </>
+          )}
+          {!editing && error && <p className={styles.inlineError} role="alert">{error}</p>}
         </div>
       </article>
+
+      {confirmDeleteOpen && (
+        <div
+          className={styles.modalOverlay}
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !deleting) setConfirmDeleteOpen(false);
+          }}
+        >
+          <section
+            className={styles.confirmModal}
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="delete-art-title"
+            aria-describedby="delete-art-description"
+          >
+            <div className={styles.confirmIcon} aria-hidden="true">
+              <svg viewBox="0 0 48 48" fill="none">
+                <path d="M17 8.5h14M10.5 13h27M18.5 19v16M29.5 19v16M14 13l1.7 26.2a3 3 0 0 0 3 2.8h10.6a3 3 0 0 0 3-2.8L34 13" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/>
+                <path d="M20 5.5h8a2 2 0 0 1 2 2v1H18v-1a2 2 0 0 1 2-2Z" fill="currentColor" opacity=".16"/>
+              </svg>
+            </div>
+            <span className={styles.confirmEyebrow}>УПРАВЛЕНИЕ ПУБЛИКАЦИЕЙ</span>
+            <h2 id="delete-art-title">Удалить публикацию?</h2>
+            <p id="delete-art-description">
+              «{art.title || 'Без названия'}» будет удалена из твоего профиля и ленты. Это действие нельзя отменить.
+            </p>
+            {error && <p className={styles.confirmError} role="alert">{error}</p>}
+            <div className={styles.confirmActions}>
+              <button
+                type="button"
+                className={styles.keepButton}
+                onClick={() => { setConfirmDeleteOpen(false); setError(''); }}
+                disabled={deleting}
+              >
+                Оставить
+              </button>
+              <button
+                type="button"
+                className={styles.confirmDeleteButton}
+                onClick={deletePublication}
+                disabled={deleting}
+              >
+                {deleting ? <><span className={styles.buttonSpinner} /> Удаляем…</> : 'Да, удалить'}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
     </main>
   );
 }
