@@ -58,3 +58,7 @@
 .socialLinks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 15px; }
 .socialLinks a { display: inline-flex; align-items: center; gap: 7px; padding: 7px 11px; border: 1px solid #e2edf2; border-radius: 20px; background: #f8fbfc; color: #4b7f9d; font-size: 11px; font-weight: 750; text-decoration: none; }
 .socialLinks a:hover { border-color: #b7d6e6; background: #eef7fb; }
+
+.artImageLink { display: block; color: inherit; text-decoration: none; }
+.artInfo h3 a { color: inherit; text-decoration: none; }
+.artInfo h3 a:hover { color: #287fb6; }

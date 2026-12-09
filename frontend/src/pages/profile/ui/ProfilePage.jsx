@@ -160,11 +160,13 @@ export function ProfilePage() {
           <div className={styles.masonry}>
             {visibleArts.map((art) => (
               <article className={styles.artCard} key={art.id}>
-                <div className={`${styles.artImage} ${styles[art.height]}`}>
-                  <img src={art.image} alt={art.title} loading="lazy" />
-                </div>
+                <Link to={`/art/${encodeURIComponent(art.id)}`} className={styles.artImageLink} aria-label={`Открыть публикацию «${art.title}»`}>
+                  <div className={`${styles.artImage} ${styles[art.height || 'medium']}`}>
+                    <img src={art.image} alt={art.title} loading="lazy" />
+                  </div>
+                </Link>
                 <div className={styles.artInfo}>
-                  <h3>{art.title}</h3>
+                  <h3><Link to={`/art/${encodeURIComponent(art.id)}`}>{art.title}</Link></h3>
                   <span>♡ {formatNumber(art.likes)}</span>
                 </div>
               </article>

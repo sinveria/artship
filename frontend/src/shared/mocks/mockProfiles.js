@@ -55,5 +55,29 @@ export const mockProfiles = [
     artIds: [4],
     joinedAt: '2024-01-17',
   },
+  {
+    id: 'user-kate',
+    username: 'kate.visual',
+    displayName: 'Kate Visual',
+    bio: 'Экспериментирую с формой, цветом и визуальными композициями.',
+    location: '', website: '', avatar: '', cover: '', followers: 356, following: 182,
+    artIds: [5], joinedAt: '2024-05-09',
+  },
+  {
+    id: 'user-slowmotion',
+    username: 'slowmotion',
+    displayName: 'Slow Motion',
+    bio: 'Ловлю атмосферу города и моменты между событиями.',
+    location: '', website: '', avatar: '', cover: '', followers: 512, following: 247,
+    artIds: [6], joinedAt: '2024-02-14',
+  },
+  {
+    id: 'user-studio04',
+    username: 'studio.04',
+    displayName: 'Studio 04',
+    bio: 'Исследуем визуальные системы, пространство и графику.',
+    location: '', website: '', avatar: '', cover: '', followers: 907, following: 143,
+    artIds: [8], joinedAt: '2023-12-01',
+  },
 ];
 

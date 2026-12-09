@@ -92,7 +92,9 @@ export function HomePage() {
             {arts.map((art) => (
               <article className={styles.artCard} key={art.id}>
                 <div className={`${styles.imageWrap} ${styles[art.height || 'medium']}`}>
-                  <img src={art.image} alt={art.title} loading="lazy" />
+                  <Link className={styles.artLink} to={`/art/${encodeURIComponent(art.id)}`} aria-label={`Открыть публикацию «${art.title}»`}>
+                    <img src={art.image} alt={art.title} loading="lazy" />
+                  </Link>
                   <button type="button" onClick={() => toggleSave(art.id)}
                     className={`${styles.saveButton} ${savedIds.includes(art.id) ? styles.saved : ''}`}
                     aria-label={savedIds.includes(art.id) ? 'Убрать из сохранённого' : 'Сохранить работу'}>
@@ -100,7 +102,7 @@ export function HomePage() {
                   </button>
                 </div>
                 <div className={styles.cardInfo}>
-                  <div className={styles.cardTitleRow}><h3>{art.title}</h3><span>♡ {art.likes || 0}</span></div>
+                  <div className={styles.cardTitleRow}><h3><Link to={`/art/${encodeURIComponent(art.id)}`}>{art.title}</Link></h3><span>♡ {art.likes || 0}</span></div>
                   <p><Link to={`/profile/${encodeURIComponent(art.author)}`}>@{art.author}</Link></p>
                 </div>
               </article>
