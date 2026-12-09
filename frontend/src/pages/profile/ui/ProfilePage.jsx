@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../../../features/auth/model/AuthContext';
 import { getProfileByUsername } from '../../../entities/user/api/userApi';
 import { mockArts } from '../../../shared/mocks/mockArts';
+import { artApi } from '../../../entities/art/api/artApi';
 import styles from './ProfilePage.module.css';
 
 const SAVED_KEY = 'artship_mock_saved_arts';
@@ -27,6 +28,12 @@ export function ProfilePage() {
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('works');
   const [savedIds] = useState(readSavedArts);
+  const [localArts, setLocalArts] = useState([]);
+
+  useEffect(() => {
+    if (!profile?.isCurrentUser) return;
+    artApi.getByAuthor(profile.username).then(setLocalArts).catch(() => setLocalArts([]));
+  }, [profile]);
 
   const isOwnProfile = Boolean(user && user.username?.toLowerCase() === decodeURIComponent(username).toLowerCase());
 
@@ -68,10 +75,11 @@ export function ProfilePage() {
   const arts = useMemo(() => {
     if (!profile) return [];
     if (profile.isCurrentUser) {
-      return mockArts.filter((art) => art.author.toLowerCase() === profile.username.toLowerCase());
+      const existing = mockArts.filter((art) => art.author.toLowerCase() === profile.username.toLowerCase());
+      return [...localArts, ...existing];
     }
     return mockArts.filter((art) => profile.artIds?.includes(art.id));
-  }, [profile]);
+  }, [profile, localArts]);
 
   const visibleArts = activeTab === 'saved'
     ? mockArts.filter((art) => savedIds.includes(art.id))
@@ -106,6 +114,7 @@ export function ProfilePage() {
             {profile.avatar ? <img src={profile.avatar} alt={profile.displayName} /> : <span>{initials}</span>}
           </div>
           <div className={styles.profileActions}>
+            {isOwnProfile && <button className={styles.primaryButton} type="button" onClick={() => navigate('/create')}>＋ Создать публикацию</button>}
             {isOwnProfile
               ? <button className={styles.secondaryButton} type="button" onClick={() => navigate('/profile-setup')}>Редактировать профиль</button>
               : <button className={styles.primaryButton} type="button" onClick={(event) => {

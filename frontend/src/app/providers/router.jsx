@@ -6,6 +6,7 @@ import { RegisterPage } from '@/pages/register';
 import { ProfilePage } from '@/pages/profile';
 import { ProfileSetupPage } from '@/pages/profile-setup';
 import { ConnectionsPage } from '@/pages/connections';
+import { CreatePage } from '@/pages/create';
 import { NotFoundPage } from '@/pages/not-found';
 
 function AppLayout({ children }) {
@@ -21,7 +22,7 @@ export function AppRouter() {
       <Route path="/profile-setup" element={<AppLayout><ProfileSetupPage /></AppLayout>} />
       <Route path="/profile/:username" element={<AppLayout><ProfilePage /></AppLayout>} />
       <Route path="/profile/:username/connections" element={<AppLayout><ConnectionsPage /></AppLayout>} />
-      <Route path="/create" element={<AppLayout><main className="placeholder-page"><h1>Создание публикации</h1><p>Этот раздел добавим следующим этапом.</p></main></AppLayout>} />
+      <Route path="/create" element={<AppLayout><CreatePage /></AppLayout>} />
       <Route path="/collections" element={<AppLayout><main className="placeholder-page"><h1>Коллекции</h1><p>Этот раздел добавим следующим этапом.</p></main></AppLayout>} />
       <Route path="/404" element={<AppLayout><NotFoundPage /></AppLayout>} />
       <Route path="*" element={<Navigate to="/404" replace />} />
