@@ -131,8 +131,8 @@ export function ProfilePage() {
           </div>
           <div className={styles.stats}>
             <div><strong>{formatNumber(arts.length)}</strong><span>публикаций</span></div>
-            <div><strong>{formatNumber(profile.followers)}</strong><span>подписчиков</span></div>
-            <div><strong>{formatNumber(profile.following)}</strong><span>подписок</span></div>
+            <Link to={`/profile/${profile.username}/connections?tab=followers`}><strong>{formatNumber(profile.followers)}</strong><span>подписчиков</span></Link>
+            <Link to={`/profile/${profile.username}/connections?tab=following`}><strong>{formatNumber(profile.following)}</strong><span>подписок</span></Link>
           </div>
         </div>
       </section>
