@@ -2,6 +2,9 @@ package com.example.artship.features.art.service;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,11 +36,9 @@ public class ArtService {
 
     public Art getArtById(Long id) {
         return artRepository.findById(id)
-                .orElseThrow(()
-                        -> new IllegalArgumentException(
-                                "Арт с ID " + id + " не найден"
-                        )
-                );
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Арт с ID " + id + " не найден"
+                ));
     }
 
     public Page<Art> getAllArts(Pageable pageable) {
@@ -52,7 +53,6 @@ public class ArtService {
 
     public Page<Art> getArtsByAuthor(Long authorId, Pageable pageable) {
         User author = getUserById(authorId);
-
         return artRepository.findByAuthor(author, pageable);
     }
 
@@ -61,7 +61,6 @@ public class ArtService {
             Pageable pageable
     ) {
         User author = getUserById(authorId);
-
         return artRepository.findByAuthorAndIsPublicFlagTrue(
                 author,
                 pageable
@@ -119,14 +118,24 @@ public class ArtService {
             );
         }
 
-        if (artDto.getAuthor() == null
-                || artDto.getAuthor().getId() == null) {
-            throw new IllegalArgumentException(
-                    "Необходимо указать автора арта"
+        Authentication authentication
+                = SecurityContextHolder.getContext().getAuthentication();
+
+        if (authentication == null
+                || !authentication.isAuthenticated()
+                || authentication.getName() == null
+                || authentication.getName().isBlank()) {
+            throw new AccessDeniedException(
+                    "Необходимо авторизоваться для создания арта"
             );
         }
 
-        User author = getUserById(artDto.getAuthor().getId());
+        String username = authentication.getName();
+
+        User author = userRepository.findByUsername(username)
+                .orElseThrow(() -> new AccessDeniedException(
+                        "Авторизованный пользователь не найден"
+                ));
 
         Art art = new Art();
         art.setTitle(artDto.getTitle());
@@ -169,9 +178,7 @@ public class ArtService {
         }
 
         if (artDto.getProjectDataUrl() != null) {
-            existingArt.setProjectDataUrl(
-                    artDto.getProjectDataUrl()
-            );
+            existingArt.setProjectDataUrl(artDto.getProjectDataUrl());
         }
 
         existingArt.setIsPublicFlag(artDto.isPublicFlag());
@@ -194,10 +201,8 @@ public class ArtService {
 
     private User getUserById(Long id) {
         return userRepository.findById(id)
-                .orElseThrow(()
-                        -> new IllegalArgumentException(
-                                "Пользователь с ID " + id + " не найден"
-                        )
-                );
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Пользователь с ID " + id + " не найден"
+                ));
     }
 }

@@ -3,6 +3,7 @@ package com.example.artship.features.art.service;
 import java.util.List;
 import java.util.Optional;
 
+import org.junit.jupiter.api.AfterEach;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -18,6 +19,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 import com.example.artship.entities.art.model.Art;
 import com.example.artship.entities.art.model.ArtStatus;
@@ -42,6 +46,11 @@ class ArtServiceTest {
 
     @InjectMocks
     private ArtService artService;
+
+    @AfterEach
+    void clearSecurityContext() {
+        SecurityContextHolder.clearContext();
+    }
 
     @Test
     void getArtByIdShouldReturnArt() {
@@ -124,20 +133,29 @@ class ArtServiceTest {
     }
 
     @Test
-    void createArtShouldSaveArt() {
-        User author = new User();
-        UserDto authorDto = new UserDto();
-        authorDto.setId(1L);
+    void createArtShouldUseAuthenticatedUserAsAuthor() {
+        User authenticatedUser = new User();
+
+        UserDto maliciousAuthorDto = new UserDto();
+        maliciousAuthorDto.setId(999L);
 
         ArtDto artDto = new ArtDto();
         artDto.setTitle("New Art");
         artDto.setDescription("Description");
         artDto.setImage("image.png");
         artDto.setProjectDataUrl("project.json");
-        artDto.setAuthor(authorDto);
+        artDto.setAuthor(maliciousAuthorDto);
 
-        when(userRepository.findById(1L))
-                .thenReturn(Optional.of(author));
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(
+                        "current-user",
+                        null,
+                        List.of()
+                )
+        );
+
+        when(userRepository.findByUsername("current-user"))
+                .thenReturn(Optional.of(authenticatedUser));
 
         when(artRepository.save(any(Art.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
@@ -147,19 +165,88 @@ class ArtServiceTest {
         assertNotNull(result);
         assertEquals("New Art", result.getTitle());
         assertEquals("Description", result.getDescription());
-        assertEquals(author, result.getAuthor());
+        assertEquals(authenticatedUser, result.getAuthor());
         assertEquals(ArtStatus.ACTIVE, result.getStatus());
+
+        verify(userRepository).findByUsername("current-user");
+        verify(userRepository, never()).findById(999L);
+        verify(artRepository).save(any(Art.class));
+    }
+
+    @Test
+    void createArtShouldWorkWhenAuthorIsNotProvidedInDto() {
+        User authenticatedUser = new User();
+
+        ArtDto artDto = new ArtDto();
+        artDto.setTitle("New Art");
+        artDto.setDescription("Description");
+
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(
+                        "current-user",
+                        null,
+                        List.of()
+                )
+        );
+
+        when(userRepository.findByUsername("current-user"))
+                .thenReturn(Optional.of(authenticatedUser));
+
+        when(artRepository.save(any(Art.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        Art result = artService.createArt(artDto);
+
+        assertNotNull(result);
+        assertEquals(authenticatedUser, result.getAuthor());
 
         verify(artRepository).save(any(Art.class));
     }
 
     @Test
-    void createArtShouldThrowExceptionWhenAuthorIsMissing() {
+    void createArtShouldThrowExceptionWhenUserIsNotAuthenticated() {
         ArtDto artDto = new ArtDto();
+        artDto.setTitle("New Art");
+
+        SecurityContextHolder.clearContext();
 
         assertThrows(
-                IllegalArgumentException.class,
+                AccessDeniedException.class,
                 () -> artService.createArt(artDto)
+        );
+
+        verify(artRepository, never()).save(any(Art.class));
+    }
+
+    @Test
+    void createArtShouldThrowExceptionWhenAuthenticatedUserNotFound() {
+        ArtDto artDto = new ArtDto();
+        artDto.setTitle("New Art");
+
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(
+                        "unknown-user",
+                        null,
+                        List.of()
+                )
+        );
+
+        when(userRepository.findByUsername("unknown-user"))
+                .thenReturn(Optional.empty());
+
+        assertThrows(
+                AccessDeniedException.class,
+                () -> artService.createArt(artDto)
+        );
+
+        verify(artRepository, never()).save(any(Art.class));
+    }
+
+    @Test
+    void createArtShouldThrowExceptionWhenDtoIsNull() {
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> artService.createArt(null)
         );
 
         verify(artRepository, never()).save(any(Art.class));

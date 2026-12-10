@@ -157,11 +157,19 @@ class JwtAuthenticationFilterTest {
     }
 
     @Test
-    void shouldReturnForbiddenWhenUserEmailIsNotVerified()
+    void shouldAuthenticateUserWhenEmailIsNotVerified()
             throws ServletException, IOException {
 
         User user = org.mockito.Mockito.mock(User.class);
-        when(user.isEmailVerified()).thenReturn(false);
+        when(user.getUsername()).thenReturn("testuser");
+
+        com.example.artship.entities.user.model.UserRole role
+                = org.mockito.Mockito.mock(
+                        com.example.artship.entities.user.model.UserRole.class
+                );
+
+        when(user.getUserRole()).thenReturn(role);
+        when(role.getCode()).thenReturn("USER");
 
         request.addHeader(HttpHeaders.AUTHORIZATION, "Bearer valid-token");
 
@@ -177,14 +185,18 @@ class JwtAuthenticationFilterTest {
                 filterChain
         );
 
-        assertEquals(403, response.getStatus());
-        assertEquals(
-                "{\"error\":\"Email not verified\"}",
-                response.getContentAsString()
-        );
+        Authentication authentication
+                = SecurityContextHolder.getContext().getAuthentication();
 
-        assertNull(SecurityContextHolder.getContext().getAuthentication());
-        verify(filterChain, never()).doFilter(request, response);
+        assertNotNull(authentication);
+        assertEquals("testuser", authentication.getPrincipal());
+        assertEquals(
+                "ROLE_USER",
+                authentication.getAuthorities().iterator().next().getAuthority()
+        );
+        assertEquals(200, response.getStatus());
+
+        verify(filterChain).doFilter(request, response);
     }
 
     @Test

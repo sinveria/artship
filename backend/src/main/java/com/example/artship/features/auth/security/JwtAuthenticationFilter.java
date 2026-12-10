@@ -15,7 +15,6 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import com.example.artship.entities.user.model.User;
 import com.example.artship.entities.user.repository.UserRepository;
-import com.example.artship.features.auth.security.JwtTokenUtil;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -53,22 +52,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
             try {
                 if (jwtTokenUtil.validateToken(token)) {
-                    String username = jwtTokenUtil.getUsernameFromToken(token);
+                    String username
+                            = jwtTokenUtil.getUsernameFromToken(token);
 
                     User user = userRepository.findByUsername(username)
                             .orElse(null);
 
                     if (user != null) {
-                        if (!user.isEmailVerified()) {
-                            response.setStatus(HttpServletResponse.SC_FORBIDDEN);
-                            response.setContentType("application/json");
-                            response.setCharacterEncoding("UTF-8");
-                            response.getWriter().write(
-                                    "{\"error\":\"Email not verified\"}"
-                            );
-                            return;
-                        }
-
                         UsernamePasswordAuthenticationToken authentication
                                 = new UsernamePasswordAuthenticationToken(
                                         user.getUsername(),
@@ -91,7 +81,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 }
             } catch (Exception e) {
                 SecurityContextHolder.clearContext();
-                logger.debug("JWT authentication failed: {}", e.getMessage());
+                logger.debug(
+                        "JWT authentication failed: {}",
+                        e.getMessage()
+                );
             }
         }
 
