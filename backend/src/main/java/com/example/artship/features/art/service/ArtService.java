@@ -11,6 +11,7 @@ import com.example.artship.entities.art.repository.ArtRepository;
 import com.example.artship.entities.user.model.User;
 import com.example.artship.entities.user.repository.UserRepository;
 import com.example.artship.features.art.dto.ArtDto;
+import com.example.artship.features.permission.service.PermissionService;
 
 @Service
 @Transactional(readOnly = true)
@@ -18,19 +19,22 @@ public class ArtService {
 
     private final ArtRepository artRepository;
     private final UserRepository userRepository;
+    private final PermissionService permissionService;
 
     public ArtService(
             ArtRepository artRepository,
-            UserRepository userRepository
+            UserRepository userRepository,
+            PermissionService permissionService
     ) {
         this.artRepository = artRepository;
         this.userRepository = userRepository;
+        this.permissionService = permissionService;
     }
 
     public Art getArtById(Long id) {
         return artRepository.findById(id)
-                .orElseThrow(() ->
-                        new IllegalArgumentException(
+                .orElseThrow(()
+                        -> new IllegalArgumentException(
                                 "Арт с ID " + id + " не найден"
                         )
                 );
@@ -132,8 +136,8 @@ public class ArtService {
         art.setIsPublicFlag(artDto.isPublicFlag());
         art.setStatus(
                 artDto.getStatus() != null
-                        ? artDto.getStatus()
-                        : ArtStatus.ACTIVE
+                ? artDto.getStatus()
+                : ArtStatus.ACTIVE
         );
         art.setAuthor(author);
 
@@ -149,6 +153,8 @@ public class ArtService {
         }
 
         Art existingArt = getArtById(id);
+
+        permissionService.checkArtOwnership(existingArt);
 
         if (artDto.getTitle() != null) {
             existingArt.setTitle(artDto.getTitle());
@@ -174,25 +180,22 @@ public class ArtService {
             existingArt.setStatus(artDto.getStatus());
         }
 
-        if (artDto.getAuthor() != null
-                && artDto.getAuthor().getId() != null) {
-            User author = getUserById(artDto.getAuthor().getId());
-            existingArt.setAuthor(author);
-        }
-
         return artRepository.save(existingArt);
     }
 
     @Transactional
     public void deleteArt(Long id) {
         Art art = getArtById(id);
+
+        permissionService.checkArtOwnership(art);
+
         artRepository.delete(art);
     }
 
     private User getUserById(Long id) {
         return userRepository.findById(id)
-                .orElseThrow(() ->
-                        new IllegalArgumentException(
+                .orElseThrow(()
+                        -> new IllegalArgumentException(
                                 "Пользователь с ID " + id + " не найден"
                         )
                 );

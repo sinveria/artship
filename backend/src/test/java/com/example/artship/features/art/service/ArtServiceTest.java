@@ -25,6 +25,7 @@ import com.example.artship.entities.art.repository.ArtRepository;
 import com.example.artship.entities.user.model.User;
 import com.example.artship.entities.user.repository.UserRepository;
 import com.example.artship.features.art.dto.ArtDto;
+import com.example.artship.features.permission.service.PermissionService;
 import com.example.artship.features.user.dto.UserDto;
 
 @ExtendWith(MockitoExtension.class)
@@ -35,6 +36,9 @@ class ArtServiceTest {
 
     @Mock
     private UserRepository userRepository;
+
+    @Mock
+    private PermissionService permissionService;
 
     @InjectMocks
     private ArtService artService;
@@ -171,6 +175,7 @@ class ArtServiceTest {
 
         artService.deleteArt(1L);
 
+        verify(permissionService).checkArtOwnership(art);
         verify(artRepository).delete(art);
     }
 
