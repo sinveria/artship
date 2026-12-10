@@ -16,6 +16,7 @@ import com.example.artship.entities.user.repository.UserRepository;
 import com.example.artship.features.commentlike.service.CommentLikeService;
 import com.example.artship.features.follow.service.FollowService;
 import com.example.artship.features.user.dto.RoleStatistics;
+import com.example.artship.features.user.dto.UpdateProfileRequest;
 
 @Service
 public class UserService {
@@ -57,10 +58,6 @@ public class UserService {
         return userRepository.save(user);
     }
 
-    /**
-     * Удаление пользователя вместе со всеми его подписками и лайками
-     * комментариев.
-     */
     @Transactional
     public void deleteById(Long id) {
         commentLikeService.deleteAllLikesByUserId(id);
@@ -203,5 +200,34 @@ public class UserService {
         return userRepository.findById(userId)
                 .map(user -> user.getUserRole() == role)
                 .orElse(false);
+    }
+
+    @Transactional
+    public User updateProfile(
+            String username,
+            UpdateProfileRequest request
+    ) {
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "User not found with username: " + username
+                ));
+
+        if (request.getDisplayName() != null) {
+            user.setDisplayName(request.getDisplayName());
+        }
+
+        if (request.getAvatarUrl() != null) {
+            user.setAvatarUrl(request.getAvatarUrl());
+        }
+
+        if (request.getBio() != null) {
+            user.setBio(request.getBio());
+        }
+
+        if (request.getIsPublic() != null) {
+            user.setIsPublic(request.getIsPublic());
+        }
+
+        return userRepository.save(user);
     }
 }

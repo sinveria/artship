@@ -1,6 +1,12 @@
 package com.example.artship.features.user.controller;
 
+import java.security.Principal;
+import java.util.Optional;
+
+import jakarta.validation.Valid;
+
 import com.example.artship.entities.user.model.User;
+import com.example.artship.features.user.dto.UpdateProfileRequest;
 import com.example.artship.features.user.dto.UserDto;
 import com.example.artship.features.user.mapper.UserMapper;
 import com.example.artship.features.user.service.UserService;
@@ -10,14 +16,16 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/users")
@@ -87,8 +95,8 @@ public class UserController {
     public ResponseEntity<UserDto> getUserByUsername(
             @PathVariable String username
     ) {
-        Optional<User> userOptional =
-                userService.findByUsername(username);
+        Optional<User> userOptional
+                = userService.findByUsername(username);
 
         if (userOptional.isEmpty()
                 || !Boolean.TRUE.equals(userOptional.get().getIsPublic())) {
@@ -121,6 +129,23 @@ public class UserController {
                 .map(this::toPublicDto);
 
         return ResponseEntity.ok(users);
+    }
+
+    @PutMapping("/me")
+    public ResponseEntity<UserDto> updateMyProfile(
+            Principal principal,
+            @Valid @RequestBody UpdateProfileRequest request
+    ) {
+        if (principal == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+
+        User updatedUser = userService.updateProfile(
+                principal.getName(),
+                request
+        );
+
+        return ResponseEntity.ok(userMapper.toDto(updatedUser));
     }
 
     private UserDto toPublicDto(User user) {
