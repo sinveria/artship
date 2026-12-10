@@ -15,6 +15,7 @@ import com.example.artship.entities.user.model.User;
 import com.example.artship.entities.user.repository.UserRepository;
 import com.example.artship.features.art.dto.ArtDto;
 import com.example.artship.features.permission.service.PermissionService;
+import com.example.artship.features.storage.service.StoredImageService;
 
 @Service
 @Transactional(readOnly = true)
@@ -23,21 +24,24 @@ public class ArtService {
     private final ArtRepository artRepository;
     private final UserRepository userRepository;
     private final PermissionService permissionService;
+    private final StoredImageService storedImageService;
 
     public ArtService(
             ArtRepository artRepository,
             UserRepository userRepository,
-            PermissionService permissionService
+            PermissionService permissionService,
+            StoredImageService storedImageService
     ) {
         this.artRepository = artRepository;
         this.userRepository = userRepository;
         this.permissionService = permissionService;
+        this.storedImageService = storedImageService;
     }
 
     public Art getArtById(Long id) {
         return artRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException(
-                        "Арт с ID " + id + " не найден"
+                        "Art with ID " + id + " not found"
                 ));
     }
 
@@ -114,7 +118,7 @@ public class ArtService {
     public Art createArt(ArtDto artDto) {
         if (artDto == null) {
             throw new IllegalArgumentException(
-                    "Данные арта не могут быть пустыми"
+                    "Art data must not be null"
             );
         }
 
@@ -124,23 +128,22 @@ public class ArtService {
         if (authentication == null
                 || !authentication.isAuthenticated()
                 || authentication.getName() == null
-                || authentication.getName().isBlank()) {
+                || authentication.getName().isBlank()
+                || "anonymousUser".equals(authentication.getName())) {
             throw new AccessDeniedException(
-                    "Необходимо авторизоваться для создания арта"
+                    "Authentication is required to create art"
             );
         }
 
-        String username = authentication.getName();
-
-        User author = userRepository.findByUsername(username)
+        User author = userRepository.findByUsername(authentication.getName())
                 .orElseThrow(() -> new AccessDeniedException(
-                        "Авторизованный пользователь не найден"
+                        "Authenticated user was not found"
                 ));
 
         Art art = new Art();
         art.setTitle(artDto.getTitle());
         art.setDescription(artDto.getDescription());
-        art.setImageUrl(artDto.getImage());
+        art.setImageUrl(validateImageOwnership(artDto.getImage()));
         art.setProjectDataUrl(artDto.getProjectDataUrl());
         art.setIsPublicFlag(artDto.isPublicFlag());
         art.setStatus(
@@ -157,7 +160,7 @@ public class ArtService {
     public Art updateArt(Long id, ArtDto artDto) {
         if (artDto == null) {
             throw new IllegalArgumentException(
-                    "Данные арта не могут быть пустыми"
+                    "Art data must not be null"
             );
         }
 
@@ -174,7 +177,9 @@ public class ArtService {
         }
 
         if (artDto.getImage() != null) {
-            existingArt.setImageUrl(artDto.getImage());
+            existingArt.setImageUrl(
+                    validateImageOwnership(artDto.getImage())
+            );
         }
 
         if (artDto.getProjectDataUrl() != null) {
@@ -199,10 +204,20 @@ public class ArtService {
         artRepository.delete(art);
     }
 
+    private String validateImageOwnership(String imageKey) {
+        if (imageKey == null || imageKey.isBlank()) {
+            return imageKey;
+        }
+
+        return storedImageService
+                .getOwnedByCurrentUser(imageKey)
+                .getStorageKey();
+    }
+
     private User getUserById(Long id) {
         return userRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException(
-                        "Пользователь с ID " + id + " не найден"
+                        "User with ID " + id + " not found"
                 ));
     }
 }

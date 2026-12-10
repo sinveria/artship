@@ -26,10 +26,12 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import com.example.artship.entities.art.model.Art;
 import com.example.artship.entities.art.model.ArtStatus;
 import com.example.artship.entities.art.repository.ArtRepository;
+import com.example.artship.entities.storage.model.StoredImage;
 import com.example.artship.entities.user.model.User;
 import com.example.artship.entities.user.repository.UserRepository;
 import com.example.artship.features.art.dto.ArtDto;
 import com.example.artship.features.permission.service.PermissionService;
+import com.example.artship.features.storage.service.StoredImageService;
 import com.example.artship.features.user.dto.UserDto;
 
 @ExtendWith(MockitoExtension.class)
@@ -43,6 +45,9 @@ class ArtServiceTest {
 
     @Mock
     private PermissionService permissionService;
+
+    @Mock
+    private StoredImageService storedImageService;
 
     @InjectMocks
     private ArtService artService;
@@ -157,6 +162,14 @@ class ArtServiceTest {
         when(userRepository.findByUsername("current-user"))
                 .thenReturn(Optional.of(authenticatedUser));
 
+        when(storedImageService.getOwnedByCurrentUser("image.png"))
+                .thenReturn(new StoredImage(
+                        "image.png",
+                        authenticatedUser,
+                        "image/png",
+                        100L
+                ));
+
         when(artRepository.save(any(Art.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -165,11 +178,13 @@ class ArtServiceTest {
         assertNotNull(result);
         assertEquals("New Art", result.getTitle());
         assertEquals("Description", result.getDescription());
+        assertEquals("image.png", result.getImageUrl());
         assertEquals(authenticatedUser, result.getAuthor());
         assertEquals(ArtStatus.ACTIVE, result.getStatus());
 
         verify(userRepository).findByUsername("current-user");
         verify(userRepository, never()).findById(999L);
+        verify(storedImageService).getOwnedByCurrentUser("image.png");
         verify(artRepository).save(any(Art.class));
     }
 
@@ -200,7 +215,42 @@ class ArtServiceTest {
         assertNotNull(result);
         assertEquals(authenticatedUser, result.getAuthor());
 
+        verify(storedImageService, never())
+                .getOwnedByCurrentUser(any());
+
         verify(artRepository).save(any(Art.class));
+    }
+
+    @Test
+    void createArtShouldRejectImageOwnedByAnotherUser() {
+        User authenticatedUser = new User();
+
+        ArtDto artDto = new ArtDto();
+        artDto.setTitle("New Art");
+        artDto.setImage("foreign-image.png");
+
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(
+                        "current-user",
+                        null,
+                        List.of()
+                )
+        );
+
+        when(userRepository.findByUsername("current-user"))
+                .thenReturn(Optional.of(authenticatedUser));
+
+        when(storedImageService.getOwnedByCurrentUser("foreign-image.png"))
+                .thenThrow(new AccessDeniedException(
+                        "Нет прав для доступа к этому изображению"
+                ));
+
+        assertThrows(
+                AccessDeniedException.class,
+                () -> artService.createArt(artDto)
+        );
+
+        verify(artRepository, never()).save(any(Art.class));
     }
 
     @Test
@@ -249,6 +299,65 @@ class ArtServiceTest {
                 () -> artService.createArt(null)
         );
 
+        verify(artRepository, never()).save(any(Art.class));
+    }
+
+    @Test
+    void updateArtShouldAcceptImageOwnedByCurrentUser() {
+        User author = new User();
+        Art existingArt = new Art("Old Art", "old-image.png", author);
+
+        ArtDto artDto = new ArtDto();
+        artDto.setTitle("Updated Art");
+        artDto.setImage("new-image.png");
+
+        when(artRepository.findById(1L))
+                .thenReturn(Optional.of(existingArt));
+
+        when(storedImageService.getOwnedByCurrentUser("new-image.png"))
+                .thenReturn(new StoredImage(
+                        "new-image.png",
+                        author,
+                        "image/png",
+                        100L
+                ));
+
+        when(artRepository.save(any(Art.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        Art result = artService.updateArt(1L, artDto);
+
+        assertNotNull(result);
+        assertEquals("new-image.png", result.getImageUrl());
+
+        verify(permissionService).checkArtOwnership(existingArt);
+        verify(storedImageService).getOwnedByCurrentUser("new-image.png");
+        verify(artRepository).save(existingArt);
+    }
+
+    @Test
+    void updateArtShouldRejectImageOwnedByAnotherUser() {
+        User author = new User();
+        Art existingArt = new Art("Old Art", "old-image.png", author);
+
+        ArtDto artDto = new ArtDto();
+        artDto.setImage("foreign-image.png");
+
+        when(artRepository.findById(1L))
+                .thenReturn(Optional.of(existingArt));
+
+        when(storedImageService.getOwnedByCurrentUser("foreign-image.png"))
+                .thenThrow(new AccessDeniedException(
+                        "Нет прав для доступа к этому изображению"
+                ));
+
+        assertThrows(
+                AccessDeniedException.class,
+                () -> artService.updateArt(1L, artDto)
+        );
+
+        verify(permissionService).checkArtOwnership(existingArt);
+        verify(storedImageService).getOwnedByCurrentUser("foreign-image.png");
         verify(artRepository, never()).save(any(Art.class));
     }
 

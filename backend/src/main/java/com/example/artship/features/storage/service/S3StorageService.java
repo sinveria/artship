@@ -37,7 +37,7 @@ public class S3StorageService {
     public S3StorageService(
             S3Client s3Client,
             S3StorageProperties properties,
-            @Value("${S3_BUCKET}") String bucket
+            @Value("${S3_BUCKET:artship-images}") String bucket
     ) {
         this.s3Client = s3Client;
         this.properties = properties;
