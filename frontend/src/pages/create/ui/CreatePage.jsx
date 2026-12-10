@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../features/auth/model/AuthContext';
 import { artApi } from '../../../entities/art/api/artApi';
+import { Button, Card, Input, Textarea } from '../../../shared/ui';
 import styles from './CreatePage.module.css';
 
 const MAX_FILE_SIZE = 12 * 1024 * 1024;
@@ -108,39 +109,39 @@ export function CreatePage() {
     <main className={styles.page}>
       <div className={styles.heading}>
         <div><p className={styles.eyebrow}>ТВОЁ ТВОРЧЕСТВО</p><h1>Новая публикация</h1><p>Поделись работой и расскажи историю, которая за ней стоит.</p></div>
-        <Link className={styles.backLink} to={`/profile/${encodeURIComponent(user.username)}`}>← Вернуться в профиль</Link>
+        <Button as={Link} to={`/profile/${encodeURIComponent(user.username)}`} variant="ghost" size="sm" className={styles.backLink}>← Вернуться в профиль</Button>
       </div>
 
       <form className={styles.layout} onSubmit={submit}>
-        <section className={styles.uploadPanel}>
+        <Card as="section" padding="none" className={styles.uploadPanel}>
           <div className={styles.sectionHeading}><span>01</span><div><h2>Изображение работы</h2><p>Выбери главное изображение публикации.</p></div></div>
           {image ? (
             <div className={styles.preview}>
               <img src={image} alt="Предпросмотр публикации" />
-              <div className={styles.previewActions}><span title={imageName}>{imageName}</span><button type="button" onClick={() => { setImage(''); setImageName(''); }}>Удалить</button></div>
+              <div className={styles.previewActions}><span title={imageName}>{imageName}</span><Button type="button" variant="danger" size="sm" onClick={() => { setImage(''); setImageName(''); }}>Удалить</Button></div>
             </div>
           ) : (
-            <button className={styles.dropzone} type="button" onClick={() => fileInput.current?.click()}>
+            <Button className={styles.dropzone} variant="secondary" type="button" onClick={() => fileInput.current?.click()}>
               <span className={styles.uploadIcon}>↑</span><strong>Перетащи изображение сюда</strong><span>или нажми, чтобы выбрать файл</span><small>JPG, PNG, GIF, WEBP · до 12 МБ</small>
-            </button>
+            </Button>
           )}
           <input ref={fileInput} className={styles.hiddenInput} type="file" accept="image/*" onChange={handleFile} />
-          {image && <button className={styles.changeImage} type="button" onClick={() => fileInput.current?.click()}>Заменить изображение</button>}
+          {image && <Button className={styles.changeImage} variant="ghost" size="sm" type="button" onClick={() => fileInput.current?.click()}>Заменить изображение</Button>}
           <div className={styles.tip}><span>✳</span><p>Изображение будет оптимизировано и сохранено в браузере. Позже источник хранения можно будет заменить на API без изменения формы.</p></div>
-        </section>
+        </Card>
 
-        <section className={styles.detailsPanel}>
+        <Card as="section" padding="none" className={styles.detailsPanel}>
           <div className={styles.sectionHeading}><span>02</span><div><h2>О публикации</h2><p>Добавь детали, чтобы работу было проще найти.</p></div></div>
-          <label className={styles.field}>Название работы<input value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Например, Тихий город" maxLength={100} required /><small>{title.length}/100</small></label>
-          <label className={styles.field}>Описание<textarea value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Расскажи о своей идее, процессе или инструментах…" rows={5} maxLength={1200} /><small>{description.length}/1200</small></label>
-          <div className={styles.field}><span className={styles.fieldLabel}>Теги</span><div className={styles.tagInput}><div className={styles.tagList}>{tags.map((tag) => <button type="button" key={tag} onClick={() => setTags((current) => current.filter((item) => item !== tag))}>#{tag} <span>×</span></button>)}<input value={tagInput} onChange={(event) => setTagInput(event.target.value)} onKeyDown={handleTagKeyDown} onBlur={() => tagInput.trim() && addTag()} placeholder={tags.length ? 'Добавить тег…' : 'Например, digitalart'} /></div></div><small>Нажми Enter, чтобы добавить тег. До 10 тегов.</small></div>
+          <Input className={styles.field} label="Название работы" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Например, Тихий город" maxLength={100} required hint={`${title.length}/100`} />
+          <Textarea className={styles.field} label="Описание" value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Расскажи о своей идее, процессе или инструментах…" rows={5} maxLength={1200} hint={`${description.length}/1200`} />
+          <div className={styles.field}><span className={styles.fieldLabel}>Теги</span><div className={styles.tagInput}><div className={styles.tagList}>{tags.map((tag) => <Button type="button" key={tag} variant="ghost" size="sm" onClick={() => setTags((current) => current.filter((item) => item !== tag))}>#{tag} <span>×</span></Button>)}<input value={tagInput} onChange={(event) => setTagInput(event.target.value)} onKeyDown={handleTagKeyDown} onBlur={() => tagInput.trim() && addTag()} placeholder={tags.length ? 'Добавить тег…' : 'Например, digitalart'} /></div></div><small>Нажми Enter, чтобы добавить тег. До 10 тегов.</small></div>
           <div className={styles.visibility}>
             <div><strong>Публичная публикация</strong><p>{isPublic ? 'Работу смогут увидеть другие пользователи.' : 'Работа будет видна только тебе.'}</p></div>
             <button type="button" role="switch" aria-checked={isPublic} className={`${styles.switch} ${isPublic ? styles.switchOn : ''}`} onClick={() => setIsPublic((value) => !value)}><span /></button>
           </div>
           {error && <p className={styles.error} role="alert">{error}</p>}
-          <div className={styles.formFooter}><p>Публикация сохранится в твоём профиле.</p><button className={styles.publishButton} type="submit" disabled={busy}>{busy ? 'Сохраняем…' : 'Опубликовать'} <span>↗</span></button></div>
-        </section>
+          <div className={styles.formFooter}><p>Публикация сохранится в твоём профиле.</p><Button className={styles.publishButton} type="submit" loading={busy}>{busy ? 'Сохраняем…' : 'Опубликовать'} <span>↗</span></Button></div>
+        </Card>
       </form>
     </main>
   );

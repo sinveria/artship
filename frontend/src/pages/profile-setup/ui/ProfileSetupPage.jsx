@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../features/auth/model/AuthContext';
+import { Avatar, Button, Card, Input, Textarea } from '../../../shared/ui';
 import styles from './ProfileSetupPage.module.css';
 
 const SOCIAL_FIELDS = [
@@ -163,27 +164,37 @@ export function ProfileSetupPage() {
         <p>Добавь фотографию, расскажи о своём творчестве и оставь ссылки, чтобы другие могли тебя найти.</p>
       </div>
 
-      <form className={styles.form} onSubmit={submit}>
+      <Card as="form" padding="none" className={styles.form} onSubmit={submit}>
         <section className={styles.section}>
           <div className={styles.sectionTitle}><span>01</span><div><h2>Внешний вид профиля</h2><p>Фото и обложка помогут сделать страницу узнаваемой.</p></div></div>
           <div className={styles.coverUpload}>
             {cover ? <img src={cover} alt="Предпросмотр обложки" /> : <div className={styles.coverPlaceholder}><span>✳</span><b>Обложка профиля</b><small>Широкое изображение</small></div>}
-            <label className={styles.uploadCoverButton}>{coverBusy ? 'Обрабатываем…' : 'Загрузить обложку'}<input type="file" accept="image/*" onChange={(event) => handleImage(event, 'cover')} /></label>
-            {cover && <button className={styles.removeCover} type="button" onClick={() => setCover('')}>Удалить</button>}
+            <Button as="label" variant="secondary" size="sm" className={styles.uploadCoverButton}>
+              {coverBusy ? 'Обрабатываем…' : 'Загрузить обложку'}
+              <input type="file" accept="image/*" onChange={(event) => handleImage(event, 'cover')} />
+            </Button>
+            {cover && <Button className={styles.removeCover} variant="danger" size="sm" type="button" onClick={() => setCover('')}>Удалить</Button>}
           </div>
           <div className={styles.avatarRow}>
-            <div className={styles.avatarPreview}>{avatar ? <img src={avatar} alt="Аватар профиля" /> : <span>{(form.displayName || user.username).slice(0, 1).toUpperCase()}</span>}</div>
-            <div className={styles.avatarControls}><b>Фотография профиля</b><p>Квадратное изображение, JPG или PNG.</p><label className={styles.uploadButton}>{avatarBusy ? 'Обрабатываем…' : 'Выбрать фото'}<input type="file" accept="image/*" onChange={(event) => handleImage(event, 'avatar')} /></label>{avatar && <button className={styles.removeButton} type="button" onClick={() => setAvatar('')}>Удалить фото</button>}</div>
+            <Avatar src={avatar} name={form.displayName || user.username} size="lg" className={styles.avatarPreview} />
+            <div className={styles.avatarControls}>
+              <b>Фотография профиля</b><p>Квадратное изображение, JPG или PNG.</p>
+              <Button as="label" variant="secondary" size="sm" className={styles.uploadButton}>
+                {avatarBusy ? 'Обрабатываем…' : 'Выбрать фото'}
+                <input type="file" accept="image/*" onChange={(event) => handleImage(event, 'avatar')} />
+              </Button>
+              {avatar && <Button className={styles.removeButton} variant="ghost" size="sm" type="button" onClick={() => setAvatar('')}>Удалить фото</Button>}
+            </div>
           </div>
         </section>
 
         <section className={styles.section}>
           <div className={styles.sectionTitle}><span>02</span><div><h2>Основная информация</h2><p>Эти данные увидят посетители твоей страницы.</p></div></div>
           <div className={styles.fields}>
-            <label className={styles.full}>Имя или название студии<input name="displayName" value={form.displayName} onChange={updateField} placeholder="Например, Анна Иванова" maxLength={60} required /></label>
-            <label className={styles.full}>О себе<textarea name="bio" value={form.bio} onChange={updateField} placeholder="Расскажи, чем занимаешься, что тебя вдохновляет…" rows={4} maxLength={300} /><small>{form.bio.length}/300</small></label>
-            <label>Город<input name="location" value={form.location} onChange={updateField} placeholder="Например, Рига" maxLength={80} /></label>
-            <label>Личный сайт<input name="website" value={form.website} onChange={updateField} placeholder="https://your-site.com" /></label>
+            <Input className={styles.full} label="Имя или название студии" name="displayName" value={form.displayName} onChange={updateField} placeholder="Например, Анна Иванова" maxLength={60} required />
+            <Textarea className={styles.full} label="О себе" name="bio" value={form.bio} onChange={updateField} placeholder="Расскажи, чем занимаешься, что тебя вдохновляет…" rows={4} maxLength={300} hint={`${form.bio.length}/300`} />
+            <Input label="Город" name="location" value={form.location} onChange={updateField} placeholder="Например, Рига" maxLength={80} />
+            <Input label="Личный сайт" name="website" value={form.website} onChange={updateField} placeholder="https://your-site.com" />
           </div>
         </section>
 
@@ -191,14 +202,20 @@ export function ProfileSetupPage() {
           <div className={styles.sectionTitle}><span>03</span><div><h2>Социальные сети</h2><p>Добавь площадки, где можно посмотреть больше твоих работ.</p></div></div>
           <div className={styles.socialFields}>
             {SOCIAL_FIELDS.map(({ key, label, placeholder }) => (
-              <label key={key}><span>{label}</span><input type="url" value={form.socialLinks[key]} onChange={(event) => updateSocial(key, event.target.value)} placeholder={placeholder} /></label>
+              <Input key={key} label={label} type="url" value={form.socialLinks[key]} onChange={(event) => updateSocial(key, event.target.value)} placeholder={placeholder} />
             ))}
           </div>
         </section>
 
         {error && <p className={styles.error} role="alert">{error}</p>}
-        <div className={styles.footer}><p>Все поля, кроме имени, необязательны. Их можно будет изменить позже.</p><div><button type="button" className={styles.cancel} onClick={() => navigate(user.profileCompleted ? `/profile/${encodeURIComponent(user.username)}` : '/')}>Отмена</button><button type="submit" className={styles.save} disabled={saving || avatarBusy || coverBusy}>{saving ? 'Сохраняем…' : user.profileCompleted ? 'Сохранить изменения' : 'Завершить настройку'}</button></div></div>
-      </form>
+        <div className={styles.footer}>
+          <p>Все поля, кроме имени, необязательны. Их можно будет изменить позже.</p>
+          <div>
+            <Button type="button" variant="secondary" className={styles.cancel} onClick={() => navigate(user.profileCompleted ? `/profile/${encodeURIComponent(user.username)}` : '/')}>Отмена</Button>
+            <Button type="submit" className={styles.save} loading={saving || avatarBusy || coverBusy}>{saving ? 'Сохраняем…' : user.profileCompleted ? 'Сохранить изменения' : 'Завершить настройку'}</Button>
+          </div>
+        </div>
+      </Card>
     </main>
   );
 }

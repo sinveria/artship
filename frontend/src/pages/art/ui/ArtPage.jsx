@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { artApi } from '../../../entities/art/api/artApi';
 import { getProfileByUsername } from '../../../entities/user/api/userApi';
 import { useAuth } from '../../../features/auth/model/AuthContext';
+import { Avatar, Button, Card, Input, Textarea } from '../../../shared/ui';
 import styles from './ArtPage.module.css';
 
 const SAVED_KEY = 'artship_mock_saved_arts';
@@ -214,7 +215,7 @@ export function ArtPage() {
         <div className={styles.stateIcon}>⌕</div>
         <h1>Публикация не найдена</h1>
         <p>Возможно, работа была удалена или ссылка устарела.</p>
-        <button type="button" className={styles.primaryButton} onClick={() => navigate('/')}>Вернуться в ленту</button>
+        <Button onClick={() => navigate("/")}>Вернуться в ленту</Button>
       </main>
     );
   }
@@ -225,7 +226,7 @@ export function ArtPage() {
         <div className={styles.stateIcon}>◉</div>
         <h1>Это приватная публикация</h1>
         <p>Работу может просматривать только её автор.</p>
-        <Link to={`/profile/${encodeURIComponent(authorUsername)}`} className={styles.primaryButton}>Перейти в профиль автора</Link>
+        <Button as={Link} to={`/profile/${encodeURIComponent(authorUsername)}`}>Перейти в профиль автора</Button>
       </main>
     );
   }
@@ -235,11 +236,11 @@ export function ArtPage() {
   return (
     <main className={styles.page}>
       <div className={styles.topbar}>
-        <button type="button" className={styles.backButton} onClick={() => navigate(-1)}>← Назад</button>
+        <Button type="button" variant="ghost" size="sm" className={styles.backButton} onClick={() => navigate(-1)}>← Назад</Button>
         <span>ПУБЛИКАЦИЯ</span>
       </div>
 
-      <article className={styles.post}>
+      <Card as="article" padding="none" className={styles.post}>
         <div className={styles.imagePanel}>
           <img className={styles.mainImage} src={art.image} alt={art.title || 'Работа автора'} />
         </div>
@@ -247,33 +248,33 @@ export function ArtPage() {
         <div className={styles.details}>
           <div className={styles.authorRow}>
             <Link to={`/profile/${encodeURIComponent(authorUsername)}`} className={styles.authorAvatar} aria-label={`Открыть профиль ${authorName}`}>
-              {authorAvatar ? <img src={authorAvatar} alt="" /> : <span>{authorName.slice(0, 1).toUpperCase()}</span>}
+              <Avatar src={authorAvatar} name={authorName} size="md" />
             </Link>
             <div className={styles.authorText}>
               <Link to={`/profile/${encodeURIComponent(authorUsername)}`} className={styles.authorName}>{authorName}</Link>
               <Link to={`/profile/${encodeURIComponent(authorUsername)}`} className={styles.authorHandle}>@{authorUsername}</Link>
             </div>
-            <Link to={`/profile/${encodeURIComponent(authorUsername)}`} className={styles.profileLink}>Профиль автора <span>↗</span></Link>
+            <Button as={Link} to={`/profile/${encodeURIComponent(authorUsername)}`} variant="secondary" size="sm" className={styles.profileLink}>Профиль автора <span>↗</span></Button>
           </div>
 
           {canManage && !editing && (
             <div className={styles.ownerActions}>
-              <button type="button" className={styles.editButton} onClick={startEditing}>✎ Редактировать</button>
-              <button type="button" className={styles.deleteButton} onClick={() => setConfirmDeleteOpen(true)} disabled={deleting}>{deleting ? 'Удаляем…' : 'Удалить публикацию'}</button>
+              <Button type="button" variant="secondary" size="sm" className={styles.editButton} onClick={startEditing}>✎ Редактировать</Button>
+              <Button type="button" variant="danger" size="sm" className={styles.deleteButton} onClick={() => setConfirmDeleteOpen(true)} disabled={deleting}>{deleting ? 'Удаляем…' : 'Удалить публикацию'}</Button>
             </div>
           )}
 
           {editing ? (
             <form className={styles.editForm} onSubmit={saveChanges}>
-              <div className={styles.editHeading}><div><span>РЕДАКТИРОВАНИЕ</span><h2>Изменить публикацию</h2></div><button type="button" className={styles.cancelIcon} onClick={cancelEditing} aria-label="Закрыть редактирование">×</button></div>
-              <label className={styles.editField}>Название<input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={100} required /></label>
-              <label className={styles.editField}>Описание<textarea value={description} onChange={(event) => setDescription(event.target.value)} rows={5} maxLength={1200} /></label>
-              <label className={styles.editField}>Теги<input value={tagsInput} onChange={(event) => setTagsInput(event.target.value)} placeholder="иллюстрация, digitalart, concept" /><small>Разделяй теги запятыми. До 10 тегов.</small></label>
-              <div className={styles.editImageRow}><div><strong>Изображение</strong><small>Можно оставить текущее или заменить его.</small></div><button type="button" className={styles.changeImageButton} onClick={() => imageInput.current?.click()}>Заменить</button><input ref={imageInput} type="file" accept="image/*" onChange={handleImageChange} hidden /></div>
+              <div className={styles.editHeading}><div><span>РЕДАКТИРОВАНИЕ</span><h2>Изменить публикацию</h2></div><Button type="button" variant="ghost" size="sm" className={styles.cancelIcon} onClick={cancelEditing} aria-label="Закрыть редактирование">×</Button></div>
+              <Input className={styles.editField} label="Название" value={title} onChange={(event) => setTitle(event.target.value)} maxLength={100} required />
+              <Textarea className={styles.editField} label="Описание" value={description} onChange={(event) => setDescription(event.target.value)} rows={5} maxLength={1200} />
+              <Input className={styles.editField} label="Теги" value={tagsInput} onChange={(event) => setTagsInput(event.target.value)} placeholder="иллюстрация, digitalart, concept" hint="Разделяй теги запятыми. До 10 тегов." />
+              <div className={styles.editImageRow}><div><strong>Изображение</strong><small>Можно оставить текущее или заменить его.</small></div><Button type="button" variant="secondary" size="sm" className={styles.changeImageButton} onClick={() => imageInput.current?.click()}>Заменить</Button><input ref={imageInput} type="file" accept="image/*" onChange={handleImageChange} hidden /></div>
               {image && <img className={styles.editPreview} src={image} alt="Предпросмотр изображения" />}
               <label className={styles.visibilityToggle}><span><strong>Публичная публикация</strong><small>{isPublic ? 'Видна всем пользователям' : 'Видна только тебе'}</small></span><input type="checkbox" checked={isPublic} onChange={(event) => setIsPublic(event.target.checked)} /></label>
               {error && <p className={styles.editError} role="alert">{error}</p>}
-              <div className={styles.editFooter}><button type="button" className={styles.cancelButton} onClick={cancelEditing}>Отмена</button><button type="submit" className={styles.submitButton} disabled={saving}>{saving ? 'Сохраняем…' : 'Сохранить изменения'}</button></div>
+              <div className={styles.editFooter}><Button type="button" variant="secondary" size="sm" className={styles.cancelButton} onClick={cancelEditing}>Отмена</Button><Button type="submit" size="sm" className={styles.submitButton} loading={saving}>{saving ? 'Сохраняем…' : 'Сохранить изменения'}</Button></div>
             </form>
           ) : (
             <>
@@ -286,16 +287,16 @@ export function ArtPage() {
 
               <div className={styles.footer}>
                 <div className={styles.engagement}><span>♡</span><strong>{Number(art.likes) || 0}</strong><span>отметок нравится</span></div>
-                <button type="button" onClick={toggleSave} className={`${styles.saveButton} ${isSaved ? styles.saved : ''}`}>
+                <Button type="button" variant="secondary" className={`${styles.saveButton} ${isSaved ? styles.saved : ''}`} onClick={toggleSave}>
                   <span>{isSaved ? '♥' : '♡'}</span>{isSaved ? 'Сохранено' : 'Сохранить'}
-                </button>
+                </Button>
               </div>
               <div className={styles.authorNote}>Работа опубликована на ArtShip. Поддержи автора, посетив его профиль.</div>
             </>
           )}
           {!editing && error && <p className={styles.inlineError} role="alert">{error}</p>}
         </div>
-      </article>
+      </Card>
 
       {confirmDeleteOpen && (
         <div
@@ -305,7 +306,9 @@ export function ArtPage() {
             if (event.target === event.currentTarget && !deleting) setConfirmDeleteOpen(false);
           }}
         >
-          <section
+          <Card
+            as="section"
+            padding="lg"
             className={styles.confirmModal}
             role="alertdialog"
             aria-modal="true"
@@ -325,24 +328,26 @@ export function ArtPage() {
             </p>
             {error && <p className={styles.confirmError} role="alert">{error}</p>}
             <div className={styles.confirmActions}>
-              <button
+              <Button
                 type="button"
+                variant="secondary"
                 className={styles.keepButton}
                 onClick={() => { setConfirmDeleteOpen(false); setError(''); }}
                 disabled={deleting}
               >
                 Оставить
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
+                variant="danger"
                 className={styles.confirmDeleteButton}
                 onClick={deletePublication}
                 disabled={deleting}
               >
                 {deleting ? <><span className={styles.buttonSpinner} /> Удаляем…</> : 'Да, удалить'}
-              </button>
+              </Button>
             </div>
-          </section>
+          </Card>
         </div>
       )}
     </main>

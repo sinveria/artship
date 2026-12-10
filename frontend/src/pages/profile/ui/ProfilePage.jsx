@@ -4,6 +4,7 @@ import { useAuth } from '../../../features/auth/model/AuthContext';
 import { getProfileByUsername } from '../../../entities/user/api/userApi';
 import { mockArts } from '../../../shared/mocks/mockArts';
 import { artApi } from '../../../entities/art/api/artApi';
+import { Avatar, Button, Card } from '../../../shared/ui';
 import styles from './ProfilePage.module.css';
 
 const SAVED_KEY = 'artship_mock_saved_arts';
@@ -95,7 +96,7 @@ export function ProfilePage() {
         <div className={styles.notFoundIcon}>⌕</div>
         <h1>Профиль не найден</h1>
         <p>Проверь имя пользователя или вернись к ленте.</p>
-        <Link to="/" className={styles.primaryButton}>На главную</Link>
+        <Button as={Link} to="/">На главную</Button>
       </main>
     );
   }
@@ -104,22 +105,20 @@ export function ProfilePage() {
 
   return (
     <main className={styles.page}>
-      <section className={styles.profileCard}>
+      <Card as="section" padding="none" className={styles.profileCard}>
         <div className={styles.cover}>
           {profile.cover && <img src={profile.cover} alt="" />}
           <div className={styles.coverTint} />
         </div>
         <div className={styles.profileMain}>
-          <div className={styles.avatar}>
-            {profile.avatar ? <img src={profile.avatar} alt={profile.displayName} /> : <span>{initials}</span>}
-          </div>
+          <Avatar src={profile.avatar} name={profile.displayName || profile.username} size="xl" className={styles.avatar} />
           <div className={styles.profileActions}>
-            {isOwnProfile && <button className={styles.primaryButton} type="button" onClick={() => navigate('/create')}>＋ Создать публикацию</button>}
+            {isOwnProfile && <Button onClick={() => navigate('/create')}>＋ Создать публикацию</Button>}
             {isOwnProfile
-              ? <button className={styles.secondaryButton} type="button" onClick={() => navigate('/profile-setup')}>Редактировать профиль</button>
-              : <button className={styles.primaryButton} type="button" onClick={(event) => {
+              ? <Button variant="secondary" onClick={() => navigate('/profile-setup')}>Редактировать профиль</Button>
+              : <Button onClick={(event) => {
                   event.currentTarget.textContent = event.currentTarget.textContent === 'Подписаться' ? 'Вы подписаны' : 'Подписаться';
-                }}>Подписаться</button>}
+                }}>Подписаться</Button>}
           </div>
           <div className={styles.identity}>
             <p className={styles.handle}>@{profile.username}</p>
@@ -144,7 +143,7 @@ export function ProfilePage() {
             <Link to={`/profile/${profile.username}/connections?tab=following`}><strong>{formatNumber(profile.following)}</strong><span>подписок</span></Link>
           </div>
         </div>
-      </section>
+      </Card>
 
       <section className={styles.gallerySection}>
         <div className={styles.galleryHeading}>
@@ -152,24 +151,33 @@ export function ProfilePage() {
           <span className={styles.count}>{visibleArts.length} {visibleArts.length === 1 ? 'работа' : 'работ'}</span>
         </div>
         <div className={styles.tabs} role="tablist" aria-label="Разделы профиля">
-          <button type="button" role="tab" aria-selected={activeTab === 'works'} className={activeTab === 'works' ? styles.activeTab : ''} onClick={() => setActiveTab('works')}>Публикации</button>
-          {isOwnProfile && <button type="button" role="tab" aria-selected={activeTab === 'saved'} className={activeTab === 'saved' ? styles.activeTab : ''} onClick={() => setActiveTab('saved')}>Сохранённое</button>}
+          <Button type="button" role="tab" variant="tab" aria-selected={activeTab === 'works'} onClick={() => setActiveTab('works')}>Публикации</Button>
+          {isOwnProfile && <Button type="button" role="tab" variant="tab" aria-selected={activeTab === 'saved'} onClick={() => setActiveTab('saved')}>Сохранённое</Button>}
         </div>
 
         {visibleArts.length ? (
           <div className={styles.masonry}>
             {visibleArts.map((art) => (
-              <article className={styles.artCard} key={art.id}>
-                <Link to={`/art/${encodeURIComponent(art.id)}`} className={styles.artImageLink} aria-label={`Открыть публикацию «${art.title}»`}>
-                  <div className={`${styles.artImage} ${styles[art.height || 'medium']}`}>
-                    <img src={art.image} alt={art.title} loading="lazy" />
-                  </div>
-                </Link>
-                <div className={styles.artInfo}>
-                  <h3><Link to={`/art/${encodeURIComponent(art.id)}`}>{art.title}</Link></h3>
-                  <span>♡ {formatNumber(art.likes)}</span>
+              <Card
+                as={Link}
+                to={`/art/${encodeURIComponent(art.id)}`}
+                padding="sm"
+                interactive
+                className={styles.artCard}
+                key={art.id}
+                aria-label={`Открыть публикацию: ${art.title}`}
+              >
+                <div className={`${styles.artImage} ${styles[art.height || 'medium']}`}>
+                  <img src={art.image} alt={art.title} loading="lazy" />
+                  <span className={styles.likeBadge} aria-label={`${formatNumber(art.likes)} отметок нравится`}>
+                    <span aria-hidden="true">♡</span>
+                    {formatNumber(art.likes)}
+                  </span>
                 </div>
-              </article>
+                <div className={styles.artInfo}>
+                  <h3>{art.title}</h3>
+                </div>
+              </Card>
             ))}
           </div>
         ) : (

@@ -28,13 +28,17 @@
 .galleryHeading h2 { margin: 0; color: #29485f; font-size: 29px; letter-spacing: -.8px; }
 .count { padding-bottom: 5px; color: #8a9aa4; font-size: 13px; }
 .tabs { display: flex; gap: 8px; margin: 22px 0 24px; border-bottom: 1px solid #e9eef1; }
-.tabs button { position: relative; padding: 0 16px 13px; border: 0; background: transparent; color: #7c8e9a; font-size: 14px; font-weight: 700; cursor: pointer; }
+.tabs button { position: relative; padding: 0 16px 13px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: #7c8e9a; font-size: 14px; font-weight: 700; cursor: pointer; }
 .tabs button:after { position: absolute; right: 12px; bottom: -1px; left: 12px; height: 3px; border-radius: 4px 4px 0 0; background: transparent; content: ''; }
 .tabs .activeTab { color: #287fb7; }
 .tabs .activeTab:after { background: #287fb7; }
+.tabs button[aria-selected="true"] { border-bottom-color: #287fb7; color: #287fb7; }
 .masonry { columns: 4 230px; column-gap: 18px; }
-.artCard { display: inline-block; width: 100%; margin: 0 0 22px; overflow: hidden; break-inside: avoid; }
+.artCard { display: inline-block; width: 100%; margin: 0 0 22px; overflow: hidden; break-inside: avoid; color: inherit; text-decoration: none; cursor: pointer; }
+.artCard:focus-visible { outline: 3px solid #78b9dc; outline-offset: 3px; }
 .artImage { position: relative; overflow: hidden; border-radius: 17px; background: #edf2f4; }
+.likeBadge { position: absolute; top: 12px; right: 12px; display: inline-flex; align-items: center; gap: 6px; padding: 7px 10px; border: 1px solid #ffffffa8; border-radius: 999px; background: #ffffffed; color: #536d7c; font-size: 12px; font-weight: 750; line-height: 1; box-shadow: 0 3px 12px #20394d20; }
+.likeBadge span { color: #df6680; font-size: 16px; }
 .artImage img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .35s ease; }
 .artCard:hover .artImage img { transform: scale(1.035); }
 .artImage.tall { height: 330px; }.artImage.medium { height: 260px; }.artImage.short { height: 205px; }
@@ -58,7 +62,3 @@
 .socialLinks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 15px; }
 .socialLinks a { display: inline-flex; align-items: center; gap: 7px; padding: 7px 11px; border: 1px solid #e2edf2; border-radius: 20px; background: #f8fbfc; color: #4b7f9d; font-size: 11px; font-weight: 750; text-decoration: none; }
 .socialLinks a:hover { border-color: #b7d6e6; background: #eef7fb; }
-
-.artImageLink { display: block; color: inherit; text-decoration: none; }
-.artInfo h3 a { color: inherit; text-decoration: none; }
-.artInfo h3 a:hover { color: #287fb6; }

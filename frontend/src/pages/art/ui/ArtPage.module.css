@@ -42,8 +42,8 @@
 .ownerActions { display: flex; flex-wrap: wrap; gap: 9px; padding: 16px 0 0; }
 .editButton, .deleteButton { min-height: 36px; padding: 0 12px; border: 1px solid #dfe9ee; border-radius: 10px; background: #fff; color: #477b99; font: inherit; font-size: 11px; font-weight: 750; cursor: pointer; }
 .editButton:hover { border-color: #b8d6e6; background: #f3f9fc; }
-.deleteButton { border-color: #f0dddd; color: #b45b63; }
-.deleteButton:hover { border-color: #e6bfc2; background: #fff7f7; }
+.deleteButton { border-color: transparent; color: #fff; }
+.deleteButton:hover { border-color: transparent; background: #9e3838; }
 .deleteButton:disabled { opacity: .55; cursor: wait; }
 .editForm { display: grid; gap: 16px; padding-top: 24px; }
 .editHeading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }

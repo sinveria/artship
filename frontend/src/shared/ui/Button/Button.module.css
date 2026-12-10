@@ -40,3 +40,28 @@
   animation: button-spin .7s linear infinite;
 }
 @keyframes button-spin { to { transform: rotate(360deg); } }
+
+.nav {
+  min-height: 40px;
+  padding: 0 var(--space-3);
+  border-color: transparent;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-weight: 650;
+  text-decoration: none;
+}
+.nav:hover { background: var(--color-brand-100); color: var(--color-brand-800); }
+.nav[aria-current="page"] { background: var(--color-brand-100); color: var(--color-brand-800); }
+
+.tab {
+  min-height: 42px;
+  padding: 0 var(--space-4);
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-weight: 700;
+}
+.tab:hover { background: var(--color-surface-hover); color: var(--color-brand-800); }
+.tab[aria-selected="true"] { border-bottom-color: var(--color-brand-700); color: var(--color-brand-800); }

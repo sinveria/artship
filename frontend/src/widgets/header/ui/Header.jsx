@@ -35,15 +35,18 @@ export function Header() {
 
         <nav className={styles.navigation} aria-label="Основная навигация">
           {navItems.map((item) => (
-            <NavLink
+            <Button
               key={item.to}
+              as={NavLink}
               to={item.to}
               end={item.to === '/'}
-              className={({ isActive }) => `${styles.navLink} ${isActive ? styles.active : ''}`}
+              variant="nav"
+              size="sm"
+              className={styles.navButton}
             >
               <span className={styles.navIcon} aria-hidden="true">{item.icon}</span>
               <span>{item.label}</span>
-            </NavLink>
+            </Button>
           ))}
         </nav>
 
@@ -56,12 +59,7 @@ export function Header() {
             placeholder="Поиск вдохновения"
           />
           {query && (
-            <button
-              type="button"
-              className={styles.clear}
-              onClick={() => setQuery('')}
-              aria-label="Очистить поиск"
-            >
+            <button type="button" className={styles.clear} onClick={() => setQuery('')} aria-label="Очистить поиск">
               ×
             </button>
           )}
@@ -83,12 +81,8 @@ export function Header() {
             </>
           ) : (
             <>
-              <Button as={Link} to="/login" variant="ghost" size="sm" className={styles.loginButton}>
-                Войти
-              </Button>
-              <Button as={Link} to="/register" size="sm" className={styles.registerButton}>
-                Регистрация
-              </Button>
+              <Button as={Link} to="/login" variant="ghost" size="sm" className={styles.loginButton}>Войти</Button>
+              <Button as={Link} to="/register" size="sm" className={styles.registerButton}>Регистрация</Button>
             </>
           )}
         </div>
