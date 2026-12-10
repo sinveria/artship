@@ -70,28 +70,11 @@
 
 
 /* Confirmation dialog for deleting an artwork */
-.modalOverlay {
-  position: fixed;
-  z-index: 1000;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  padding: 22px;
-  background: rgba(25, 48, 65, .42);
-  backdrop-filter: blur(7px);
-  -webkit-backdrop-filter: blur(7px);
-  animation: modalFadeIn .18s ease-out;
-}
 .confirmModal {
   width: min(100%, 430px);
-  box-sizing: border-box;
   padding: 34px 34px 28px;
-  border: 1px solid rgba(255,255,255,.82);
   border-radius: 25px;
-  background: #fff;
-  box-shadow: 0 28px 90px rgba(27, 55, 75, .24);
   text-align: center;
-  animation: modalRiseIn .22s ease-out;
 }
 .confirmIcon {
   display: grid;
@@ -174,8 +157,6 @@
   border-radius: 50%;
   animation: spin .7s linear infinite;
 }
-@keyframes modalFadeIn { from { opacity: 0; } to { opacity: 1; } }
-@keyframes modalRiseIn { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
 @media (max-width: 480px) {
   .confirmModal { padding: 29px 22px 22px; border-radius: 21px; }
   .confirmModal h2 { font-size: 21px; }

@@ -1,5 +1,7 @@
 import { mockArts } from '../../../shared/mocks/mockArts';
 
+// Единая точка работы с публикациями. Сейчас используется localStorage mock-адаптер;
+// при готовности backend достаточно заменить реализацию методов, не меняя страницы.
 const STORAGE_KEY = 'artship_mock_arts_v1';
 
 function readStoredArts() {
@@ -49,5 +51,28 @@ export const artApi = {
     };
     writeStoredArts([created, ...arts]);
     return created;
+  },
+  async update(id, changes) {
+    const arts = readStoredArts();
+    const index = arts.findIndex((art) => String(art.id) === String(id));
+    if (index === -1) {
+      throw new Error('Не удалось найти публикацию для редактирования.');
+    }
+
+    const updated = { ...arts[index], ...changes, id: arts[index].id, source: 'local' };
+    delete updated.category;
+    arts[index] = updated;
+    writeStoredArts(arts);
+    return updated;
+  },
+  async remove(id) {
+    const arts = readStoredArts();
+    const nextArts = arts.filter((art) => String(art.id) !== String(id));
+    if (nextArts.length === arts.length) {
+      throw new Error('Не удалось найти публикацию для удаления.');
+    }
+
+    writeStoredArts(nextArts);
+    return { id, removed: true };
   },
 };

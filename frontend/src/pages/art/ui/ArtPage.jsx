@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { artApi } from '../../../entities/art/api/artApi';
 import { getProfileByUsername } from '../../../entities/user/api/userApi';
 import { useAuth } from '../../../features/auth/model/AuthContext';
-import { Avatar, Button, Card, Input, Textarea } from '../../../shared/ui';
+import { Avatar, Button, Card, Input, Modal, Textarea } from '../../../shared/ui';
 import styles from './ArtPage.module.css';
 
 const SAVED_KEY = 'artship_mock_saved_arts';
@@ -104,15 +104,6 @@ export function ArtPage() {
 
     return () => { cancelled = true; };
   }, [artId, user]);
-
-  useEffect(() => {
-    if (!confirmDeleteOpen || deleting) return undefined;
-    function handleKeyDown(event) {
-      if (event.key === 'Escape') setConfirmDeleteOpen(false);
-    }
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [confirmDeleteOpen, deleting]);
 
   const isOwner = Boolean(user && art && (
     (art.authorId && String(art.authorId) === String(user.id))
@@ -298,58 +289,54 @@ export function ArtPage() {
         </div>
       </Card>
 
-      {confirmDeleteOpen && (
-        <div
-          className={styles.modalOverlay}
-          role="presentation"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget && !deleting) setConfirmDeleteOpen(false);
-          }}
-        >
-          <Card
-            as="section"
-            padding="lg"
-            className={styles.confirmModal}
-            role="alertdialog"
-            aria-modal="true"
-            aria-labelledby="delete-art-title"
-            aria-describedby="delete-art-description"
-          >
-            <div className={styles.confirmIcon} aria-hidden="true">
-              <svg viewBox="0 0 48 48" fill="none">
-                <path d="M17 8.5h14M10.5 13h27M18.5 19v16M29.5 19v16M14 13l1.7 26.2a3 3 0 0 0 3 2.8h10.6a3 3 0 0 0 3-2.8L34 13" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/>
-                <path d="M20 5.5h8a2 2 0 0 1 2 2v1H18v-1a2 2 0 0 1 2-2Z" fill="currentColor" opacity=".16"/>
-              </svg>
-            </div>
-            <span className={styles.confirmEyebrow}>УПРАВЛЕНИЕ ПУБЛИКАЦИЕЙ</span>
-            <h2 id="delete-art-title">Удалить публикацию?</h2>
-            <p id="delete-art-description">
-              «{art.title || 'Без названия'}» будет удалена из твоего профиля и ленты. Это действие нельзя отменить.
-            </p>
-            {error && <p className={styles.confirmError} role="alert">{error}</p>}
-            <div className={styles.confirmActions}>
-              <Button
-                type="button"
-                variant="secondary"
-                className={styles.keepButton}
-                onClick={() => { setConfirmDeleteOpen(false); setError(''); }}
-                disabled={deleting}
-              >
-                Оставить
-              </Button>
-              <Button
-                type="button"
-                variant="danger"
-                className={styles.confirmDeleteButton}
-                onClick={deletePublication}
-                disabled={deleting}
-              >
-                {deleting ? <><span className={styles.buttonSpinner} /> Удаляем…</> : 'Да, удалить'}
-              </Button>
-            </div>
-          </Card>
+      <Modal
+        open={confirmDeleteOpen}
+        onClose={() => {
+          if (!deleting) {
+            setConfirmDeleteOpen(false);
+            setError('');
+          }
+        }}
+        className={styles.confirmModal}
+        role="alertdialog"
+        ariaLabelledBy="delete-art-title"
+        ariaDescribedBy="delete-art-description"
+        closeOnOverlay={!deleting}
+        closeOnEscape={!deleting}
+      >
+        <div className={styles.confirmIcon} aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none">
+            <path d="M17 8.5h14M10.5 13h27M18.5 19v16M29.5 19v16M14 13l1.7 26.2a3 3 0 0 0 3 2.8h10.6a3 3 0 0 0 3-2.8L34 13" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/>
+            <path d="M20 5.5h8a2 2 0 0 1 2 2v1H18v-1a2 2 0 0 1 2-2Z" fill="currentColor" opacity=".16"/>
+          </svg>
         </div>
-      )}
+        <span className={styles.confirmEyebrow}>УПРАВЛЕНИЕ ПУБЛИКАЦИЕЙ</span>
+        <h2 id="delete-art-title">Удалить публикацию?</h2>
+        <p id="delete-art-description">
+          «{art.title || 'Без названия'}» будет удалена из твоего профиля и ленты. Это действие нельзя отменить.
+        </p>
+        {error && <p className={styles.confirmError} role="alert">{error}</p>}
+        <div className={styles.confirmActions}>
+          <Button
+            type="button"
+            variant="secondary"
+            className={styles.keepButton}
+            onClick={() => { setConfirmDeleteOpen(false); setError(''); }}
+            disabled={deleting}
+          >
+            Оставить
+          </Button>
+          <Button
+            type="button"
+            variant="danger"
+            className={styles.confirmDeleteButton}
+            onClick={deletePublication}
+            disabled={deleting}
+          >
+            {deleting ? <><span className={styles.buttonSpinner} /> Удаляем…</> : 'Да, удалить'}
+          </Button>
+        </div>
+      </Modal>
     </main>
   );
 }
