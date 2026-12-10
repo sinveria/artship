@@ -90,7 +90,7 @@ class AuthServiceTest {
     }
 
     @Test
-    void registerShouldSaveUserAndSendVerificationEmail() {
+    void registerShouldSaveUserWithoutSendingVerificationEmail() {
         when(authRequest.getUsername()).thenReturn("testuser");
         when(authRequest.getEmail()).thenReturn("test@example.com");
         when(authRequest.getPassword()).thenReturn("password123");
@@ -106,23 +106,14 @@ class AuthServiceTest {
         when(userRepository.save(any(User.class)))
                 .thenReturn(user);
 
-        when(user.getEmail()).thenReturn("test@example.com");
-        when(user.getUsername()).thenReturn("testuser");
-        when(user.getId()).thenReturn(1L);
-
         User result = authService.register(authRequest);
 
         assertNotNull(result);
 
         verify(userRepository).save(any(User.class));
-        verify(verificationTokenRepository).save(
-                any(VerificationToken.class)
-        );
-        verify(emailService).sendVerificationEmail(
-                eq("test@example.com"),
-                eq("testuser"),
-                anyString()
-        );
+
+        verifyNoInteractions(verificationTokenRepository);
+        verifyNoInteractions(emailService);
     }
 
     @Test

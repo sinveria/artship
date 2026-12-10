@@ -39,12 +39,11 @@ public class AuthController {
             User user = authService.register(authRequest);
 
             Map<String, Object> response = new HashMap<>();
-            response.put("message", "Registration successful. Please check your email to verify your account.");
+            response.put("message", "Registration successful");
             response.put("user", new UserDto(user));
-            response.put("requiresEmailVerification", true);
+            response.put("requiresEmailVerification", false);
 
             return ResponseEntity.status(HttpStatus.CREATED).body(response);
-
         } catch (IllegalArgumentException e) {
             return errorResponse(HttpStatus.BAD_REQUEST, e.getMessage());
         } catch (RuntimeException e) {
@@ -66,7 +65,6 @@ public class AuthController {
             );
 
             return ResponseEntity.ok(authResponse);
-
         } catch (RuntimeException e) {
             return errorResponse(HttpStatus.UNAUTHORIZED, e.getMessage());
         }
@@ -84,7 +82,6 @@ public class AuthController {
             );
 
             return ResponseEntity.ok(authResponse);
-
         } catch (RuntimeException e) {
             return errorResponse(HttpStatus.UNAUTHORIZED, e.getMessage());
         }
@@ -102,7 +99,6 @@ public class AuthController {
             result.put("message", "Logout successful");
 
             return ResponseEntity.ok(result);
-
         } catch (RuntimeException e) {
             return errorResponse(HttpStatus.BAD_REQUEST, e.getMessage());
         }
@@ -119,7 +115,6 @@ public class AuthController {
             result.put("message", "All refresh tokens revoked successfully");
 
             return ResponseEntity.ok(result);
-
         } catch (IllegalArgumentException e) {
             return errorResponse(HttpStatus.NOT_FOUND, e.getMessage());
         } catch (RuntimeException e) {
@@ -138,7 +133,6 @@ public class AuthController {
             result.put("message", "Email successfully verified");
 
             return ResponseEntity.ok(result);
-
         } catch (IllegalArgumentException e) {
             return errorResponse(HttpStatus.BAD_REQUEST, e.getMessage());
         } catch (RuntimeException e) {
@@ -157,7 +151,6 @@ public class AuthController {
             result.put("message", "Verification email sent successfully");
 
             return ResponseEntity.ok(result);
-
         } catch (IllegalArgumentException e) {
             return errorResponse(HttpStatus.BAD_REQUEST, e.getMessage());
         } catch (RuntimeException e) {
@@ -179,7 +172,6 @@ public class AuthController {
             );
 
             return ResponseEntity.ok(result);
-
         } catch (RuntimeException e) {
             return errorResponse(HttpStatus.BAD_REQUEST, e.getMessage());
         }
@@ -197,7 +189,6 @@ public class AuthController {
             result.put("message", "Password successfully reset");
 
             return ResponseEntity.ok(result);
-
         } catch (IllegalArgumentException e) {
             return errorResponse(HttpStatus.BAD_REQUEST, e.getMessage());
         } catch (RuntimeException e) {

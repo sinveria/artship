@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../features/auth/model/AuthContext';
+import { Avatar, Button } from '../../../shared/ui';
 import styles from './Header.module.css';
 
 const navItems = [
@@ -28,29 +29,67 @@ export function Header() {
     <header className={styles.header}>
       <div className={styles.inner}>
         <Link className={styles.brand} to="/" aria-label="ArtShip — главная">
-          <span className={styles.brandMark}>A</span><span>ArtShip</span>
+          <span className={styles.brandMark}>A</span>
+          <span>ArtShip</span>
         </Link>
+
         <nav className={styles.navigation} aria-label="Основная навигация">
           {navItems.map((item) => (
-            <NavLink key={item.to} to={item.to} end={item.to === '/'} className={({ isActive }) => `${styles.navLink} ${isActive ? styles.active : ''}`}>
-              <span className={styles.navIcon}>{item.icon}</span><span>{item.label}</span>
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.to === '/'}
+              className={({ isActive }) => `${styles.navLink} ${isActive ? styles.active : ''}`}
+            >
+              <span className={styles.navIcon} aria-hidden="true">{item.icon}</span>
+              <span>{item.label}</span>
             </NavLink>
           ))}
         </nav>
+
         <form className={styles.search} onSubmit={submitSearch} role="search">
           <span className={styles.searchIcon} aria-hidden="true">⌕</span>
-          <input aria-label="Поиск артов" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Поиск вдохновения" />
-          {query && <button type="button" className={styles.clear} onClick={() => setQuery('')} aria-label="Очистить поиск">×</button>}
+          <input
+            aria-label="Поиск артов"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Поиск вдохновения"
+          />
+          {query && (
+            <button
+              type="button"
+              className={styles.clear}
+              onClick={() => setQuery('')}
+              aria-label="Очистить поиск"
+            >
+              ×
+            </button>
+          )}
         </form>
+
         <div className={styles.actions}>
-          <Link className={styles.createButton} to="/create"><span aria-hidden="true">＋</span><span className={styles.createLabel}>Создать</span></Link>
+          <Button as={Link} to="/create" variant="secondary" size="sm" className={styles.createButton}>
+            <span aria-hidden="true">＋</span>
+            <span className={styles.createLabel}>Создать</span>
+          </Button>
+
           {isAuthenticated ? (
             <>
-              <Link className={styles.loginButton} to={`/profile/${encodeURIComponent(user.username)}`}>@{user.username}</Link>
-              <button type="button" className={styles.registerButton} onClick={handleSignOut}>Выйти</button>
+              <Link className={styles.profileLink} to={`/profile/${encodeURIComponent(user.username)}`}>
+                <Avatar src={user.avatar} name={user.displayName || user.username} size="sm" />
+                <span>@{user.username}</span>
+              </Link>
+              <Button variant="ghost" size="sm" onClick={handleSignOut}>Выйти</Button>
             </>
           ) : (
-            <><Link className={styles.loginButton} to="/login">Войти</Link><Link className={styles.registerButton} to="/register">Регистрация</Link></>
+            <>
+              <Button as={Link} to="/login" variant="ghost" size="sm" className={styles.loginButton}>
+                Войти
+              </Button>
+              <Button as={Link} to="/register" size="sm" className={styles.registerButton}>
+                Регистрация
+              </Button>
+            </>
           )}
         </div>
       </div>

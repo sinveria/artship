@@ -1,6 +1,7 @@
 import styles from './Button.module.css';
 
 export function Button({
+  as: Element = 'button',
   children,
   variant = 'primary',
   size = 'md',
@@ -19,16 +20,14 @@ export function Button({
     className,
   ].filter(Boolean).join(' ');
 
+  const nativeButtonProps = Element === 'button'
+    ? { type, disabled: disabled || loading, 'aria-busy': loading || undefined }
+    : {};
+
   return (
-    <button
-      {...props}
-      type={type}
-      className={classNames}
-      disabled={disabled || loading}
-      aria-busy={loading || undefined}
-    >
+    <Element {...props} {...nativeButtonProps} className={classNames}>
       {loading && <span className={styles.spinner} aria-hidden="true" />}
       {children}
-    </button>
+    </Element>
   );
 }

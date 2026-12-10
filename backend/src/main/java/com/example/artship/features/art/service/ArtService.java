@@ -2,6 +2,9 @@ package com.example.artship.features.art.service;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -11,6 +14,7 @@ import com.example.artship.entities.art.repository.ArtRepository;
 import com.example.artship.entities.user.model.User;
 import com.example.artship.entities.user.repository.UserRepository;
 import com.example.artship.features.art.dto.ArtDto;
+import com.example.artship.features.permission.service.PermissionService;
 
 @Service
 @Transactional(readOnly = true)
@@ -18,22 +22,23 @@ public class ArtService {
 
     private final ArtRepository artRepository;
     private final UserRepository userRepository;
+    private final PermissionService permissionService;
 
     public ArtService(
             ArtRepository artRepository,
-            UserRepository userRepository
+            UserRepository userRepository,
+            PermissionService permissionService
     ) {
         this.artRepository = artRepository;
         this.userRepository = userRepository;
+        this.permissionService = permissionService;
     }
 
     public Art getArtById(Long id) {
         return artRepository.findById(id)
-                .orElseThrow(() ->
-                        new IllegalArgumentException(
-                                "Арт с ID " + id + " не найден"
-                        )
-                );
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Арт с ID " + id + " не найден"
+                ));
     }
 
     public Page<Art> getAllArts(Pageable pageable) {
@@ -48,7 +53,6 @@ public class ArtService {
 
     public Page<Art> getArtsByAuthor(Long authorId, Pageable pageable) {
         User author = getUserById(authorId);
-
         return artRepository.findByAuthor(author, pageable);
     }
 
@@ -57,7 +61,6 @@ public class ArtService {
             Pageable pageable
     ) {
         User author = getUserById(authorId);
-
         return artRepository.findByAuthorAndIsPublicFlagTrue(
                 author,
                 pageable
@@ -115,14 +118,24 @@ public class ArtService {
             );
         }
 
-        if (artDto.getAuthor() == null
-                || artDto.getAuthor().getId() == null) {
-            throw new IllegalArgumentException(
-                    "Необходимо указать автора арта"
+        Authentication authentication
+                = SecurityContextHolder.getContext().getAuthentication();
+
+        if (authentication == null
+                || !authentication.isAuthenticated()
+                || authentication.getName() == null
+                || authentication.getName().isBlank()) {
+            throw new AccessDeniedException(
+                    "Необходимо авторизоваться для создания арта"
             );
         }
 
-        User author = getUserById(artDto.getAuthor().getId());
+        String username = authentication.getName();
+
+        User author = userRepository.findByUsername(username)
+                .orElseThrow(() -> new AccessDeniedException(
+                        "Авторизованный пользователь не найден"
+                ));
 
         Art art = new Art();
         art.setTitle(artDto.getTitle());
@@ -132,8 +145,8 @@ public class ArtService {
         art.setIsPublicFlag(artDto.isPublicFlag());
         art.setStatus(
                 artDto.getStatus() != null
-                        ? artDto.getStatus()
-                        : ArtStatus.ACTIVE
+                ? artDto.getStatus()
+                : ArtStatus.ACTIVE
         );
         art.setAuthor(author);
 
@@ -150,6 +163,8 @@ public class ArtService {
 
         Art existingArt = getArtById(id);
 
+        permissionService.checkArtOwnership(existingArt);
+
         if (artDto.getTitle() != null) {
             existingArt.setTitle(artDto.getTitle());
         }
@@ -163,9 +178,7 @@ public class ArtService {
         }
 
         if (artDto.getProjectDataUrl() != null) {
-            existingArt.setProjectDataUrl(
-                    artDto.getProjectDataUrl()
-            );
+            existingArt.setProjectDataUrl(artDto.getProjectDataUrl());
         }
 
         existingArt.setIsPublicFlag(artDto.isPublicFlag());
@@ -174,27 +187,22 @@ public class ArtService {
             existingArt.setStatus(artDto.getStatus());
         }
 
-        if (artDto.getAuthor() != null
-                && artDto.getAuthor().getId() != null) {
-            User author = getUserById(artDto.getAuthor().getId());
-            existingArt.setAuthor(author);
-        }
-
         return artRepository.save(existingArt);
     }
 
     @Transactional
     public void deleteArt(Long id) {
         Art art = getArtById(id);
+
+        permissionService.checkArtOwnership(art);
+
         artRepository.delete(art);
     }
 
     private User getUserById(Long id) {
         return userRepository.findById(id)
-                .orElseThrow(() ->
-                        new IllegalArgumentException(
-                                "Пользователь с ID " + id + " не найден"
-                        )
-                );
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Пользователь с ID " + id + " не найден"
+                ));
     }
 }
