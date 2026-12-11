@@ -66,6 +66,9 @@ export function ProfilePage() {
       .then((result) => {
         if (!cancelled) setProfile(result);
       })
+      .catch(() => {
+        if (!cancelled) setProfile(null);
+      })
       .finally(() => {
         if (!cancelled) setLoading(false);
       });
@@ -189,7 +192,7 @@ export function ProfilePage() {
           </div>
         )}
       </section>
-      <p className={styles.mockNote}>Профиль и галерея работают на демонстрационных данных. Подключение API добавим позже.</p>
+
     </main>
   );
 }

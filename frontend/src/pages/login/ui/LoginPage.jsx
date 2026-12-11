@@ -22,7 +22,9 @@ export function LoginPage() {
     setLoading(true);
     try {
       const result = await signIn(form);
-      navigate(result.user.profileCompleted ? '/' : '/profile-setup', { replace: true });
+      navigate(result.user.profileCompleted
+        ? (location.state?.from || `/profile/${encodeURIComponent(result.user.username)}`)
+        : '/profile-setup', { replace: true });
     } catch (err) {
       setError(err.message || 'Не удалось войти. Проверьте данные.');
     } finally {
@@ -40,19 +42,18 @@ export function LoginPage() {
         </div>
 
         {location.state?.registered && (
-          <p className={styles.success} role="status">
-            Аккаунт создан. Войдите, чтобы настроить профиль.
-          </p>
+          <p className={styles.success} role="status">Аккаунт создан. Войдите, чтобы настроить профиль.</p>
         )}
 
         <form className={styles.form} onSubmit={submit}>
           <Input
             label="Почта или имя пользователя"
             name="identifier"
+            type="text"
             autoComplete="username"
             value={form.identifier}
             onChange={update}
-            placeholder="you@example.com"
+            placeholder="you@example.com или artlover"
             required
           />
           <Input
@@ -65,18 +66,13 @@ export function LoginPage() {
             placeholder="Введите пароль"
             required
           />
-
           {error && <p className={styles.error} role="alert">{error}</p>}
-
           <Button type="submit" fullWidth loading={loading} className={styles.submit}>
             {loading ? 'Входим…' : 'Войти'}
           </Button>
         </form>
 
-        <p className={styles.switch}>
-          Ещё нет аккаунта? <Link to="/register">Зарегистрироваться</Link>
-        </p>
-        <p className={styles.note}>Демо-режим: данные сохраняются только в этом браузере.</p>
+        <p className={styles.switch}>Ещё нет аккаунта? <Link to="/register">Зарегистрироваться</Link></p>
       </Card>
     </main>
   );

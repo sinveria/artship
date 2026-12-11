@@ -3,7 +3,8 @@ import axios from 'axios';
 export const api = axios.create({
   // Vite proxies /api to the backend container during development.
   baseURL: import.meta.env.VITE_API_BASE_URL || '',
-  headers: { 'Content-Type': 'application/json' },
+  // Let Axios/browser select the Content-Type for each request body.
+  // FormData requires a browser-generated multipart boundary.
   withCredentials: true,
 });
 

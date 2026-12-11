@@ -18,8 +18,8 @@ export function RegisterPage() {
   async function submit(event) {
     event.preventDefault();
     setError('');
-    if (form.password.length < 6) {
-      setError('Пароль должен содержать не менее 6 символов.');
+    if (form.password.length < 6 || form.password.length > 72) {
+      setError('Пароль должен содержать от 6 до 72 символов.');
       return;
     }
     if (form.password !== form.confirmPassword) {
@@ -46,61 +46,21 @@ export function RegisterPage() {
           <h1>Создать аккаунт</h1>
           <p className={styles.subtitle}>Присоединяйся к сообществу художников и собирай идеи в одном месте.</p>
         </div>
-
         <form className={styles.form} onSubmit={submit}>
-          <Input
-            label="Имя пользователя"
-            name="username"
-            autoComplete="username"
-            value={form.username}
-            onChange={update}
-            placeholder="Например, artlover"
-            minLength={3}
-            required
-          />
-          <Input
-            label="Электронная почта"
-            name="email"
-            type="email"
-            autoComplete="email"
-            value={form.email}
-            onChange={update}
-            placeholder="you@example.com"
-            required
-          />
-          <Input
-            label="Пароль"
-            name="password"
-            type="password"
-            autoComplete="new-password"
-            value={form.password}
-            onChange={update}
-            placeholder="Не менее 6 символов"
-            minLength={6}
-            required
-          />
-          <Input
-            label="Повтори пароль"
-            name="confirmPassword"
-            type="password"
-            autoComplete="new-password"
-            value={form.confirmPassword}
-            onChange={update}
-            placeholder="Повтори пароль"
-            required
-          />
-
+          <Input label="Имя пользователя" name="username" autoComplete="username" value={form.username}
+            onChange={update} placeholder="Например, artlover" minLength={3} maxLength={50} required />
+          <Input label="Электронная почта" name="email" type="email" autoComplete="email" value={form.email}
+            onChange={update} placeholder="you@example.com" maxLength={255} required />
+          <Input label="Пароль" name="password" type="password" autoComplete="new-password" value={form.password}
+            onChange={update} placeholder="От 6 до 72 символов" minLength={6} maxLength={72} required />
+          <Input label="Повтори пароль" name="confirmPassword" type="password" autoComplete="new-password"
+            value={form.confirmPassword} onChange={update} placeholder="Повтори пароль" required />
           {error && <p className={styles.error} role="alert">{error}</p>}
-
           <Button type="submit" fullWidth loading={loading} className={styles.submit}>
             {loading ? 'Создаём аккаунт…' : 'Зарегистрироваться'}
           </Button>
         </form>
-
-        <p className={styles.switch}>
-          Уже есть аккаунт? <Link to="/login">Войти</Link>
-        </p>
-        <p className={styles.note}>Демо-режим: подтверждение почты пока отключено.</p>
+        <p className={styles.switch}>Уже есть аккаунт? <Link to="/login">Войти</Link></p>
       </Card>
     </main>
   );

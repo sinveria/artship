@@ -1,8 +1,8 @@
-import { createContext, useContext, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {
-  getCurrentUser,
   login as loginRequest,
   logout as logoutRequest,
+  refreshSession,
   register as registerRequest,
   updateUserProfile,
 } from '../api/AuthApi';
@@ -10,38 +10,53 @@ import {
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(() => getCurrentUser());
+  const [user, setUser] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
 
-  async function signIn(credentials) {
+  useEffect(() => {
+    let active = true;
+    refreshSession()
+      .then((result) => {
+        if (active && result?.user) setUser(result.user);
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+    return () => { active = false; };
+  }, []);
+
+  const signIn = useCallback(async (credentials) => {
     const result = await loginRequest(credentials);
     setUser(result.user);
     return result;
-  }
+  }, []);
 
-  async function signUp(payload) {
-    return registerRequest(payload);
-  }
+  const signUp = useCallback((payload) => registerRequest(payload), []);
 
-  async function updateProfile(profileData) {
+  const updateProfile = useCallback(async (profileData) => {
     if (!user?.id) throw new Error('Сначала войдите в аккаунт.');
-    const updatedUser = await updateUserProfile(user.id, profileData);
+    const updatedUser = await updateUserProfile(profileData);
     setUser(updatedUser);
     return updatedUser;
-  }
+  }, [user]);
 
-  async function signOut() {
-    await logoutRequest();
-    setUser(null);
-  }
+  const signOut = useCallback(async () => {
+    try {
+      await logoutRequest();
+    } finally {
+      setUser(null);
+    }
+  }, []);
 
   const value = useMemo(() => ({
     user,
+    isLoading,
     isAuthenticated: Boolean(user),
     signIn,
     signUp,
     signOut,
     updateProfile,
-  }), [user]);
+  }), [user, isLoading, signIn, signUp, signOut, updateProfile]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
