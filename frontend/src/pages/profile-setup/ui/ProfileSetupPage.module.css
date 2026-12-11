@@ -33,3 +33,5 @@
 .footer { display: flex; align-items: center; justify-content: space-between; gap: 18px; }.footer > p { max-width: 340px; margin: 0; color: #91a0a9; font-size: 11px; line-height: 1.5; }.footer > div { display: flex; align-items: center; gap: 9px; }
 .cancel, .save { min-height: 43px; padding: 0 17px; border-radius: 11px; font-size: 12px; font-weight: 750; cursor: pointer; }.cancel { border: 1px solid #dfe8ed; background: #fff; color: #617b8b; }.save { border: 0; background: #287fb7; color: #fff; box-shadow: 0 6px 16px #287fb729; }.save:disabled { opacity: .6; cursor: wait; }
 @media (max-width: 640px) { .page { width: min(100% - 28px, 920px); padding-top: 28px; }.form { padding: 22px 18px; }.coverUpload { height: 145px; }.fields, .socialFields { grid-template-columns: 1fr; }.fields .full { grid-column: auto; }.footer { align-items: stretch; flex-direction: column; }.footer > div { justify-content: flex-end; }.footer > p { max-width: none; } }
+
+.profileImageUpload { margin-top: 12px; }

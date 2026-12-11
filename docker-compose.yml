@@ -36,6 +36,27 @@ services:
     volumes:
       - silo-data:/data
 
+  silo-init:
+    image: pgsty/mc:RELEASE.2026-12-07T07-00-00Z
+    container_name: artship-silo-init
+    restart: "no"
+    depends_on:
+      silo:
+        condition: service_started
+    environment:
+      SILO_ROOT_USER: ${SILO_ROOT_USER}
+      SILO_ROOT_PASSWORD: ${SILO_ROOT_PASSWORD}
+      S3_BUCKET: ${S3_BUCKET}
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        until mc alias set artship http://silo:9000 "$$SILO_ROOT_USER" "$$SILO_ROOT_PASSWORD"; do
+          echo "Waiting for Silo to become ready..."
+          sleep 2
+        done
+        mc mb --ignore-existing "artship/$$S3_BUCKET"
+        echo "Bucket $$S3_BUCKET is ready."
+
   backend:
     build:
       context: ./backend
@@ -70,6 +91,8 @@ services:
         condition: service_healthy
       silo:
         condition: service_started
+      silo-init:
+        condition: service_completed_successfully
 
   frontend:
     build:
