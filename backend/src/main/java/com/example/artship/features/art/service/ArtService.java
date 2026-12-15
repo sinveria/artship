@@ -72,9 +72,15 @@ public class ArtService {
     }
 
     public Page<Art> searchByTitle(String title, Pageable pageable) {
+        if (title == null || title.isBlank()) {
+            throw new IllegalArgumentException(
+                    "Search title must not be blank"
+            );
+        }
+
         return artRepository
                 .findByTitleContainingIgnoreCaseAndIsPublicFlagTrue(
-                        title,
+                        title.trim(),
                         pageable
                 );
     }
@@ -97,7 +103,10 @@ public class ArtService {
     }
 
     public Page<Art> getArtsByTag(Long tagId, Pageable pageable) {
-        return artRepository.findByTagsId(tagId, pageable);
+        return artRepository.findByTagsIdAndIsPublicFlagTrue(
+                tagId,
+                pageable
+        );
     }
 
     public Page<Art> getArtsByTagName(

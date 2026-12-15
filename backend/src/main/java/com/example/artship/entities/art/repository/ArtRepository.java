@@ -40,6 +40,11 @@ public interface ArtRepository extends JpaRepository<Art, Long> {
 
     Page<Art> findByTagsId(Long tagId, Pageable pageable);
 
+    Page<Art> findByTagsIdAndIsPublicFlagTrue(
+            Long tagId,
+            Pageable pageable
+    );
+
     @Query("SELECT a FROM Art a JOIN a.tags t "
             + "WHERE t.name IN (:tagNames) AND a.isPublicFlag = true "
             + "GROUP BY a.id HAVING COUNT(DISTINCT t.id) = :tagCount")
