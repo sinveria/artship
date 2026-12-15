@@ -5,6 +5,7 @@ import java.util.Map;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -60,11 +61,23 @@ public class StorageController {
         ResponseBytes<GetObjectResponse> image
                 = s3StorageService.download(key);
 
+        byte[] imageBytes = image.asByteArray();
+
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType(
                         storedImage.getContentType()
                 ))
-                .contentLength(image.asByteArray().length)
-                .body(image.asByteArray());
+                .contentLength(imageBytes.length)
+                .body(imageBytes);
+    }
+
+    @DeleteMapping("/{key:.+}")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<Void> deleteImage(
+            @PathVariable String key
+    ) {
+        storedImageService.delete(key);
+
+        return ResponseEntity.noContent().build();
     }
 }

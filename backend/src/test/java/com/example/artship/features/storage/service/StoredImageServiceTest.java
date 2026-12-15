@@ -24,6 +24,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.example.artship.entities.art.repository.ArtRepository;
 import com.example.artship.entities.storage.model.StoredImage;
 import com.example.artship.entities.storage.repository.StoredImageRepository;
 import com.example.artship.entities.user.model.User;
@@ -37,6 +38,9 @@ class StoredImageServiceTest {
 
     @Mock
     private UserRepository userRepository;
+
+    @Mock
+    private ArtRepository artRepository;
 
     @Mock
     private S3StorageService s3StorageService;
@@ -257,5 +261,117 @@ class StoredImageServiceTest {
         );
 
         verify(s3StorageService, never()).upload(any());
+    }
+
+    @Test
+    void deleteShouldRemoveUnusedImage() {
+        authenticateCurrentUser();
+
+        StoredImage storedImage = new StoredImage(
+                "image-key.png",
+                currentUser,
+                "image/png",
+                100L
+        );
+
+        when(storedImageRepository.findByStorageKeyAndOwnerId(
+                "image-key.png",
+                1L
+        )).thenReturn(Optional.of(storedImage));
+
+        when(artRepository.existsByImage("image-key.png"))
+                .thenReturn(false);
+
+        when(userRepository.existsByAvatarUrl("image-key.png"))
+                .thenReturn(false);
+
+        storedImageService.delete("image-key.png");
+
+        verify(s3StorageService).delete("image-key.png");
+        verify(storedImageRepository).delete(storedImage);
+    }
+
+    @Test
+    void deleteShouldRejectImageUsedByArt() {
+        authenticateCurrentUser();
+
+        StoredImage storedImage = new StoredImage(
+                "image-key.png",
+                currentUser,
+                "image/png",
+                100L
+        );
+
+        when(storedImageRepository.findByStorageKeyAndOwnerId(
+                "image-key.png",
+                1L
+        )).thenReturn(Optional.of(storedImage));
+
+        when(artRepository.existsByImage("image-key.png"))
+                .thenReturn(true);
+
+        when(userRepository.existsByAvatarUrl("image-key.png"))
+                .thenReturn(false);
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> storedImageService.delete("image-key.png")
+        );
+
+        assertEquals(409, exception.getStatusCode().value());
+
+        verify(s3StorageService, never()).delete(any());
+        verify(storedImageRepository, never()).delete(any(StoredImage.class));
+    }
+
+    @Test
+    void deleteShouldRejectImageUsedAsAvatar() {
+        authenticateCurrentUser();
+
+        StoredImage storedImage = new StoredImage(
+                "image-key.png",
+                currentUser,
+                "image/png",
+                100L
+        );
+
+        when(storedImageRepository.findByStorageKeyAndOwnerId(
+                "image-key.png",
+                1L
+        )).thenReturn(Optional.of(storedImage));
+
+        when(artRepository.existsByImage("image-key.png"))
+                .thenReturn(false);
+
+        when(userRepository.existsByAvatarUrl("image-key.png"))
+                .thenReturn(true);
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> storedImageService.delete("image-key.png")
+        );
+
+        assertEquals(409, exception.getStatusCode().value());
+
+        verify(s3StorageService, never()).delete(any());
+        verify(storedImageRepository, never()).delete(any(StoredImage.class));
+    }
+
+    @Test
+    void deleteShouldRejectImageOwnedByAnotherUser() {
+        authenticateCurrentUser();
+
+        when(storedImageRepository.findByStorageKeyAndOwnerId(
+                "image-key.png",
+                1L
+        )).thenReturn(Optional.empty());
+
+        assertThrows(
+                AccessDeniedException.class,
+                () -> storedImageService.delete("image-key.png")
+        );
+
+        verify(s3StorageService, never()).delete(any());
+        verify(storedImageRepository, never()).delete(any(StoredImage.class));
     }
 }
