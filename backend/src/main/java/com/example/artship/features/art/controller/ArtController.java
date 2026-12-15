@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.example.artship.entities.art.model.Art;
 import com.example.artship.entities.art.model.ArtStatus;
@@ -25,6 +26,10 @@ import com.example.artship.features.art.service.ArtService;
 @RestController
 @RequestMapping("/api/arts")
 public class ArtController {
+
+    private static final int DEFAULT_PAGE = 0;
+    private static final int DEFAULT_SIZE = 20;
+    private static final int MAX_PAGE_SIZE = 100;
 
     private final ArtService artService;
     private final ArtMapper artMapper;
@@ -42,11 +47,7 @@ public class ArtController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size
     ) {
-        Pageable pageable = PageRequest.of(
-                page,
-                size,
-                Sort.by(Sort.Direction.DESC, "createdAt")
-        );
+        Pageable pageable = createPageable(page, size);
 
         Page<ArtDto> result = artService
                 .getPublicArts(pageable)
@@ -70,11 +71,7 @@ public class ArtController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size
     ) {
-        Pageable pageable = PageRequest.of(
-                page,
-                size,
-                Sort.by(Sort.Direction.DESC, "createdAt")
-        );
+        Pageable pageable = createPageable(page, size);
 
         Page<ArtDto> result = artService
                 .getPublicArtsByAuthor(authorId, pageable)
@@ -89,14 +86,17 @@ public class ArtController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size
     ) {
-        Pageable pageable = PageRequest.of(
-                page,
-                size,
-                Sort.by(Sort.Direction.DESC, "createdAt")
-        );
+        if (title == null || title.isBlank()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Search title must not be blank"
+            );
+        }
+
+        Pageable pageable = createPageable(page, size);
 
         Page<ArtDto> result = artService
-                .searchByTitle(title, pageable)
+                .searchByTitle(title.trim(), pageable)
                 .map(artMapper::toDto);
 
         return ResponseEntity.ok(result);
@@ -108,11 +108,7 @@ public class ArtController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size
     ) {
-        Pageable pageable = PageRequest.of(
-                page,
-                size,
-                Sort.by(Sort.Direction.DESC, "createdAt")
-        );
+        Pageable pageable = createPageable(page, size);
 
         Page<ArtDto> result = artService
                 .getPublicArtsByStatus(status, pageable)
@@ -127,11 +123,7 @@ public class ArtController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size
     ) {
-        Pageable pageable = PageRequest.of(
-                page,
-                size,
-                Sort.by(Sort.Direction.DESC, "createdAt")
-        );
+        Pageable pageable = createPageable(page, size);
 
         Page<ArtDto> result = artService
                 .getArtsByTag(tagId, pageable)
@@ -146,11 +138,7 @@ public class ArtController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size
     ) {
-        Pageable pageable = PageRequest.of(
-                page,
-                size,
-                Sort.by(Sort.Direction.DESC, "createdAt")
-        );
+        Pageable pageable = createPageable(page, size);
 
         Page<ArtDto> result = artService
                 .getArtsByTagName(tagName, pageable)
@@ -187,5 +175,27 @@ public class ArtController {
         artService.deleteArt(id);
 
         return ResponseEntity.noContent().build();
+    }
+
+    private Pageable createPageable(int page, int size) {
+        if (page < 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Page index must not be negative"
+            );
+        }
+
+        if (size < 1 || size > MAX_PAGE_SIZE) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Page size must be between 1 and " + MAX_PAGE_SIZE
+            );
+        }
+
+        return PageRequest.of(
+                page,
+                size,
+                Sort.by(Sort.Direction.DESC, "createdAt")
+        );
     }
 }

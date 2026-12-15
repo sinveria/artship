@@ -13,8 +13,13 @@ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.test.web.servlet.MockMvc;
 
+import org.mockito.ArgumentCaptor;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -56,5 +61,76 @@ class ArtControllerTest {
                 .andExpect(status().isNoContent());
 
         verify(artService).deleteArt(1L);
+    }
+
+    @Test
+    void searchArtsShouldTrimTitleAndUseRequestedPagination()
+            throws Exception {
+
+        when(artService.searchByTitle(
+                eq("portrait"),
+                any(Pageable.class)
+        )).thenAnswer(invocation
+                -> Page.empty(invocation.getArgument(1))
+        );
+
+        mockMvc.perform(get("/api/arts/search")
+                .param("title", "  portrait  ")
+                .param("page", "2")
+                .param("size", "10"))
+                .andExpect(status().isOk());
+
+        ArgumentCaptor<Pageable> pageableCaptor
+                = ArgumentCaptor.forClass(Pageable.class);
+
+        verify(artService).searchByTitle(
+                eq("portrait"),
+                pageableCaptor.capture()
+        );
+
+        Pageable pageable = pageableCaptor.getValue();
+
+        assertEquals(2, pageable.getPageNumber());
+        assertEquals(10, pageable.getPageSize());
+        assertEquals(
+                "createdAt",
+                pageable.getSort().getOrderFor("createdAt").getProperty()
+        );
+    }
+
+    @Test
+    void searchArtsShouldRejectBlankTitle() throws Exception {
+        mockMvc.perform(get("/api/arts/search")
+                .param("title", "   "))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(artService);
+    }
+
+    @Test
+    void getArtsShouldRejectNegativePage() throws Exception {
+        mockMvc.perform(get("/api/arts")
+                .param("page", "-1"))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(artService);
+    }
+
+    @Test
+    void getArtsShouldRejectZeroPageSize() throws Exception {
+        mockMvc.perform(get("/api/arts")
+                .param("size", "0"))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(artService);
+    }
+
+    @Test
+    void getArtsShouldRejectPageSizeAboveMaximum() throws Exception {
+        mockMvc.perform(get("/api/arts")
+                .param("size", "101"))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(artService);
     }
 }
