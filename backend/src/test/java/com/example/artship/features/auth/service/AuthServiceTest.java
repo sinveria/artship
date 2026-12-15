@@ -23,6 +23,9 @@ import static org.mockito.Mockito.when;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+
 import com.example.artship.entities.user.model.User;
 import com.example.artship.entities.user.repository.UserRepository;
 import com.example.artship.features.auth.model.VerificationToken;
@@ -90,7 +93,7 @@ class AuthServiceTest {
     }
 
     @Test
-    void registerShouldSaveUserWithoutSendingVerificationEmail() {
+    void registerShouldSaveUserCreateVerificationTokenAndSendEmail() {
         when(authRequest.getUsername()).thenReturn("testuser");
         when(authRequest.getEmail()).thenReturn("test@example.com");
         when(authRequest.getPassword()).thenReturn("password123");
@@ -105,15 +108,20 @@ class AuthServiceTest {
 
         when(userRepository.save(any(User.class)))
                 .thenReturn(user);
+        when(user.getEmail()).thenReturn("test@example.com");
+        when(user.getUsername()).thenReturn("testuser");
 
         User result = authService.register(authRequest);
 
         assertNotNull(result);
 
         verify(userRepository).save(any(User.class));
-
-        verifyNoInteractions(verificationTokenRepository);
-        verifyNoInteractions(emailService);
+        verify(verificationTokenRepository).save(any(VerificationToken.class));
+        verify(emailService).sendVerificationEmail(
+                eq("test@example.com"),
+                eq("testuser"),
+                anyString()
+        );
     }
 
     @Test
@@ -148,6 +156,42 @@ class AuthServiceTest {
 
         verify(userRepository, never()).save(any(User.class));
         verifyNoInteractions(emailService);
+    }
+
+
+    @Test
+    void authenticateShouldRejectUserWithUnverifiedEmail() {
+        when(authRequest.getUsername()).thenReturn("testuser");
+        when(authRequest.getPassword()).thenReturn("password123");
+        when(userRepository.findByUsername("testuser"))
+                .thenReturn(Optional.of(user));
+        when(passwordEncoder.matches("password123", "encoded-password"))
+                .thenReturn(true);
+        when(user.getPasswordHash()).thenReturn("encoded-password");
+        when(user.isEmailVerified()).thenReturn(false);
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> authService.authenticate(
+                        authRequest,
+                        org.mockito.Mockito.mock(HttpServletRequest.class),
+                        org.mockito.Mockito.mock(HttpServletResponse.class)
+                )
+        );
+
+        verifyNoInteractions(jwtTokenUtil);
+        verifyNoInteractions(refreshTokenService);
+    }
+
+    @Test
+    void canAuthenticateShouldReturnFalseWhenEmailIsNotVerified() {
+        when(userRepository.findByUsername("testuser"))
+                .thenReturn(Optional.of(user));
+        when(user.isEmailVerified()).thenReturn(false);
+
+        assertFalse(authService.canAuthenticate("testuser", "password123"));
+
+        verifyNoInteractions(passwordEncoder);
     }
 
     @Test
