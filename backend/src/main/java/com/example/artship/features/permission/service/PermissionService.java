@@ -1,6 +1,7 @@
 package com.example.artship.features.permission.service;
 
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -19,17 +20,28 @@ public class PermissionService {
     }
 
     /**
+     * Проверяет право просмотра работы. Публичные работы доступны всем,
+     * приватные — только пользователю, который является их владельцем.
+     */
+    public void checkArtViewAccess(Art art) {
+        if (art == null) {
+            throw new IllegalArgumentException("Работа не может быть пустой");
+        }
+
+        if (Boolean.TRUE.equals(art.getIsPublicFlag())) {
+            return;
+        }
+
+        checkArtOwnership(art);
+    }
+
+    /**
      * Проверяет, что текущий авторизованный пользователь является владельцем
-     * указанной работы.
-     *
-     * @param art работа, для которой проверяются права
-     * @throws AccessDeniedException если пользователь не является владельцем
+     * указанной работы. Проверка используется для изменения и удаления.
      */
     public void checkArtOwnership(Art art) {
         if (art == null) {
-            throw new IllegalArgumentException(
-                    "Работа не может быть пустой"
-            );
+            throw new IllegalArgumentException("Работа не может быть пустой");
         }
 
         Authentication authentication
@@ -37,15 +49,14 @@ public class PermissionService {
 
         if (authentication == null
                 || !authentication.isAuthenticated()
-                || authentication.getName() == null) {
-            throw new AccessDeniedException(
-                    "Необходимо авторизоваться"
-            );
+                || authentication instanceof AnonymousAuthenticationToken
+                || authentication.getName() == null
+                || authentication.getName().isBlank()
+                || "anonymousUser".equals(authentication.getName())) {
+            throw new AccessDeniedException("Необходимо авторизоваться");
         }
 
-        String username = authentication.getName();
-
-        User currentUser = userRepository.findByUsername(username)
+        User currentUser = userRepository.findByUsername(authentication.getName())
                 .orElseThrow(() -> new AccessDeniedException(
                         "Авторизованный пользователь не найден"
                 ));
@@ -55,7 +66,7 @@ public class PermissionService {
                 || currentUser.getId() == null
                 || !currentUser.getId().equals(art.getAuthor().getId())) {
             throw new AccessDeniedException(
-                    "Недостаточно прав для изменения этой работы"
+                    "Недостаточно прав для доступа к этой работе"
             );
         }
     }
