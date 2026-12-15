@@ -34,6 +34,11 @@ public interface UserRepository extends JpaRepository<User, Long> {
             Pageable pageable
     );
 
+    Page<User> findByUsernameContainingIgnoreCaseAndIsPublicTrue(
+            String username,
+            Pageable pageable
+    );
+
     Page<User> findByUserRole(
             UserRole role,
             Pageable pageable

@@ -189,10 +189,24 @@ public class UserService {
             String search,
             Pageable pageable
     ) {
-        logger.info("Searching users by username: {}", search);
+        if (search == null || search.isBlank()) {
+            throw new IllegalArgumentException(
+                    "Search query must not be blank"
+            );
+        }
+
+        String normalizedSearch = search.trim();
+
+        logger.info(
+                "Searching public users by username: {}",
+                normalizedSearch
+        );
 
         return userRepository
-                .findByUsernameContainingIgnoreCase(search, pageable);
+                .findByUsernameContainingIgnoreCaseAndIsPublicTrue(
+                        normalizedSearch,
+                        pageable
+                );
     }
 
     @Transactional(readOnly = true)
