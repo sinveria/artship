@@ -9,6 +9,11 @@ frontend/dist/
 frontend/.env
 frontend/.env.*
 
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
 # IDE / OS
 .idea/
 .vscode/
