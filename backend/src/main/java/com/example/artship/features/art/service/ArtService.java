@@ -48,7 +48,10 @@ public class ArtService {
 
     /** Получает работу для показа и проверяет публичность/владение. */
     public Art getArtByIdForViewing(Long id) {
-        Art art = getArtById(id);
+        Art art = artRepository.findWithAuthorById(id)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Art with ID " + id + " not found"
+                ));
         permissionService.checkArtViewAccess(art);
         return art;
     }
