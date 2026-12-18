@@ -9,6 +9,7 @@ import { ProfileSetupPage } from '@/pages/profile-setup';
 import { ConnectionsPage } from '@/pages/connections';
 import { CreatePage } from '@/pages/create';
 import { ArtPage } from '@/pages/art';
+import { CollectionPage } from '@/pages/collection';
 import { NotFoundPage } from '@/pages/not-found';
 import { SettingsPage } from '@/pages/settings';
 import { ForgotPasswordPage, ResetPasswordPage } from '@/pages/password-recovery';
@@ -32,7 +33,7 @@ export function AppRouter() {
       <Route path="/profile/:username/connections" element={<AppLayout><ConnectionsPage /></AppLayout>} />
       <Route path="/create" element={<AppLayout><CreatePage /></AppLayout>} />
       <Route path="/art/:artId" element={<AppLayout><ArtPage /></AppLayout>} />
-      <Route path="/collections" element={<AppLayout><main className="placeholder-page"><h1>Коллекции</h1><p>Этот раздел добавим следующим этапом.</p></main></AppLayout>} />
+      <Route path="/collection/:collectionId" element={<AppLayout><CollectionPage /></AppLayout>} />
       <Route path="/404" element={<AppLayout><NotFoundPage /></AppLayout>} />
       <Route path="*" element={<Navigate to="/404" replace />} />
     </Routes>

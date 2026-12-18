@@ -6,7 +6,6 @@ import styles from './Header.module.css';
 
 const navItems = [
   { to: '/', label: 'Главная', icon: '⌂' },
-  { to: '/collections', label: 'Коллекции', icon: '▤' },
 ];
 
 export function Header() {
@@ -48,6 +47,18 @@ export function Header() {
               <span>{item.label}</span>
             </Button>
           ))}
+          {isAuthenticated && (
+            <Button
+              as={NavLink}
+              to={`/profile/${encodeURIComponent(user.username)}?tab=collections`}
+              variant="nav"
+              size="sm"
+              className={styles.navButton}
+            >
+              <span className={styles.navIcon} aria-hidden="true">▤</span>
+              <span>Коллекции</span>
+            </Button>
+          )}
         </nav>
 
         <form className={styles.search} onSubmit={submitSearch} role="search">

@@ -5,7 +5,7 @@ function unwrapPage(data) {
   return Array.isArray(data) ? data : (data?.content || []);
 }
 
-function normalizeArt(dto) {
+export function normalizeArt(dto) {
   if (!dto) return null;
   const author = dto.author || {};
   const imageKey = dto.image || dto.imageUrl || '';

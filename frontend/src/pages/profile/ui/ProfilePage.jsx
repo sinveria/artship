@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../../features/auth/model/AuthContext';
 import { getProfileByUsername } from '../../../entities/user/api/userApi';
 import { artApi } from '../../../entities/art/api/artApi';
 import { followApi } from '../../../entities/follow/api/followApi';
 import { LikeButton } from '../../../features/like/ui/LikeButton';
+import { collectionApi } from '../../../entities/collection/api/collectionApi';
+import { CollectionGrid } from '../../../features/collection/ui/CollectionGrid';
+import { CollectionFormModal } from '../../../features/collection/ui/CollectionFormModal';
 import { Avatar, Button, Card } from '../../../shared/ui';
 import styles from './ProfilePage.module.css';
 
@@ -16,19 +19,39 @@ export function ProfilePage() {
   const { username = '' } = useParams();
   const { user } = useAuth();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedTab = searchParams.get('tab');
+  const validTabs = ['works', 'saved', 'collections'];
+  const tabFromUrl = validTabs.includes(requestedTab) ? requestedTab : 'works';
   const [profile, setProfile] = useState(null);
   const [followCounts, setFollowCounts] = useState({ followers: 0, following: 0 });
   const [isFollowing, setIsFollowing] = useState(false);
   const [followLoading, setFollowLoading] = useState(false);
   const [followError, setFollowError] = useState('');
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState('works');
+  const [activeTab, setActiveTab] = useState(tabFromUrl);
   const [arts, setArts] = useState([]);
   const [likedArts, setLikedArts] = useState([]);
   const [artsLoading, setArtsLoading] = useState(false);
   const [likedArtsLoading, setLikedArtsLoading] = useState(false);
+  const [collections, setCollections] = useState([]);
+  const [collectionsLoading, setCollectionsLoading] = useState(false);
+  const [collectionFormOpen, setCollectionFormOpen] = useState(false);
+  const [editingCollection, setEditingCollection] = useState(null);
 
   const isOwnProfile = Boolean(user && user.username?.toLowerCase() === decodeURIComponent(username).toLowerCase());
+
+  useEffect(() => {
+    setActiveTab(tabFromUrl);
+  }, [tabFromUrl]);
+
+  function selectTab(tab) {
+    setActiveTab(tab);
+    const nextParams = new URLSearchParams(searchParams);
+    if (tab === 'works') nextParams.delete('tab');
+    else nextParams.set('tab', tab);
+    setSearchParams(nextParams);
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -147,6 +170,17 @@ export function ProfilePage() {
       .then((items) => { if (!cancelled) setArts(items); })
       .catch(() => { if (!cancelled) setArts([]); })
       .finally(() => { if (!cancelled) setArtsLoading(false); });
+    return () => { cancelled = true; };
+  }, [profile?.id]);
+
+  useEffect(() => {
+    if (!profile?.id) { setCollections([]); return undefined; }
+    let cancelled = false;
+    setCollectionsLoading(true);
+    collectionApi.getByUser(profile.id)
+      .then((items) => { if (!cancelled) setCollections(items.filter((item) => item.title !== 'Понравившиеся')); })
+      .catch(() => { if (!cancelled) setCollections([]); })
+      .finally(() => { if (!cancelled) setCollectionsLoading(false); });
     return () => { cancelled = true; };
   }, [profile?.id]);
 
@@ -286,11 +320,17 @@ export function ProfilePage() {
           <span className={styles.count}>{visibleArts.length} {visibleArts.length === 1 ? 'работа' : 'работ'}</span>
         </div>
         <div className={styles.tabs} role="tablist" aria-label="Разделы профиля">
-          <Button type="button" role="tab" variant="tab" aria-selected={activeTab === 'works'} onClick={() => setActiveTab('works')}>Публикации</Button>
-          {isOwnProfile && <Button type="button" role="tab" variant="tab" aria-selected={activeTab === 'saved'} onClick={() => setActiveTab('saved')}>Сохранённое</Button>}
+          <Button type="button" role="tab" variant="tab" aria-selected={activeTab === 'works'} onClick={() => selectTab('works')}>Публикации</Button>
+          {isOwnProfile && <Button type="button" role="tab" variant="tab" aria-selected={activeTab === 'saved'} onClick={() => selectTab('saved')}>Сохранённое</Button>}
+          <Button type="button" role="tab" variant="tab" aria-selected={activeTab === 'collections'} onClick={() => selectTab('collections')}>Коллекции</Button>
         </div>
 
-        {visibleArtsLoading ? <div className={styles.empty}><h3>Загружаем {activeTab === 'saved' ? 'понравившиеся работы' : 'публикации'}…</h3></div> : visibleArts.length ? (
+        {activeTab === 'collections' ? (
+          <div className={styles.collectionsPanel}>
+            <div className={styles.collectionsHeading}><div><h3>Мои коллекции</h3><p>Собирай работы по темам и настроению.</p></div>{isOwnProfile && <Button onClick={() => { setEditingCollection(null); setCollectionFormOpen(true); }}>＋ Создать коллекцию</Button>}</div>
+            {collectionsLoading ? <div className={styles.empty}><h3>Загружаем коллекции…</h3></div> : <CollectionGrid collections={collections} isOwner={isOwnProfile} onEdit={(item) => { setEditingCollection(item); setCollectionFormOpen(true); }} onDelete={async (item) => { if (!window.confirm(`Удалить коллекцию «${item.title}»?`)) return; try { await collectionApi.remove(item.id); setCollections((current) => current.filter((entry) => entry.id !== item.id)); } catch { window.alert('Не удалось удалить коллекцию.'); } }} emptyTitle={isOwnProfile ? 'Создай первую коллекцию' : 'Публичных коллекций пока нет'} emptyText={isOwnProfile ? 'Добавляй в неё работы, которые хочешь сохранить вместе.' : 'У этого автора пока нет публичных коллекций.'} />}
+          </div>
+        ) : visibleArtsLoading ? <div className={styles.empty}><h3>Загружаем {activeTab === 'saved' ? 'понравившиеся работы' : 'публикации'}…</h3></div> : visibleArts.length ? (
           <div className={styles.masonry}>
             {visibleArts.map((art) => (
               <Card
@@ -320,6 +360,7 @@ export function ProfilePage() {
           </div>
         )}
       </section>
+      <CollectionFormModal open={collectionFormOpen} collection={editingCollection} onClose={() => setCollectionFormOpen(false)} onSaved={(saved) => setCollections((current) => editingCollection ? current.map((item) => item.id === saved.id ? saved : item) : [saved, ...current])} />
 
     </main>
   );

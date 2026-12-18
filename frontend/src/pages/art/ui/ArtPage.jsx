@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { artApi } from '../../../entities/art/api/artApi';
 import { uploadImage } from '../../../features/image-upload/api/uploadImage';
 import { LikeButton } from '../../../features/like/ui/LikeButton';
+import { AddArtToCollectionModal } from '../../../features/collection/ui/AddArtToCollectionModal';
 import { getProfileByUsername } from '../../../entities/user/api/userApi';
 import { useAuth } from '../../../features/auth/model/AuthContext';
 import { Avatar, Button, Card, Input, Modal, Textarea } from '../../../shared/ui';
@@ -65,6 +66,7 @@ export function ArtPage() {
   const [isPublic, setIsPublic] = useState(true);
   const [image, setImage] = useState('');
   const [imageFile, setImageFile] = useState(null);
+  const [addToCollectionOpen, setAddToCollectionOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -273,6 +275,7 @@ export function ArtPage() {
                 <div className={styles.engagement}>
                   <LikeButton artId={art.id} initialCount={art.likes} />
                   <span>отметок нравится · лайк добавляет работу в «Сохранённое»</span>
+                  {user && <Button type="button" variant="secondary" size="sm" onClick={() => setAddToCollectionOpen(true)}>＋ В коллекцию</Button>}
                 </div>
               </div>
               <div className={styles.authorNote}>Работа опубликована на ArtShip.</div>
@@ -281,6 +284,8 @@ export function ArtPage() {
           {!editing && error && <p className={styles.inlineError} role="alert">{error}</p>}
         </div>
       </Card>
+
+      <AddArtToCollectionModal open={addToCollectionOpen} onClose={() => setAddToCollectionOpen(false)} artId={art?.id} />
 
       <Modal
         open={confirmDeleteOpen}

@@ -75,3 +75,6 @@
 .artInfo h3 a { color: inherit; text-decoration: none; }
 .artInfo h3 a:hover { color: #287db6; }
 .artInfo :global(.likeButtonPlaceholder) { margin-left: auto; }
+
+.collectionsPanel{padding-top:8px}.collectionsHeading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:4px 0 20px}.collectionsHeading h3{margin:0 0 5px;color:#345366;font-size:18px}.collectionsHeading p{margin:0;color:#8b9ba2;font-size:12px}
+@media(max-width:600px){.collectionsHeading{align-items:flex-start;flex-direction:column}}
