@@ -1,78 +1,106 @@
-import { mockArts } from '../../../shared/mocks/mockArts';
+import { api } from '../../../shared/api/client';
+import { getStorageImageUrl } from '../../../shared/lib/image/getStorageImageUrl';
 
-// Единая точка работы с публикациями. Сейчас используется localStorage mock-адаптер;
-// при готовности backend достаточно заменить реализацию методов, не меняя страницы.
-const STORAGE_KEY = 'artship_mock_arts_v1';
-
-function readStoredArts() {
-  try {
-    const value = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-    if (!Array.isArray(value)) return [];
-    return value.map((art) => {
-      const normalized = { ...art };
-      delete normalized.category;
-      return normalized;
-    });
-  } catch {
-    return [];
-  }
+function unwrapPage(data) {
+  return Array.isArray(data) ? data : (data?.content || []);
 }
 
-function writeStoredArts(arts) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(arts));
-  } catch {
-    throw new Error('Не удалось сохранить публикацию. Возможно, хранилище браузера заполнено. Попробуй выбрать изображение меньшего размера.');
-  }
+function normalizeArt(dto) {
+  if (!dto) return null;
+  const author = dto.author || {};
+  const imageKey = dto.image || dto.imageUrl || '';
+  const tags = Array.isArray(dto.tags)
+    ? dto.tags.map((tag) => typeof tag === 'string' ? tag : tag?.name).filter(Boolean)
+    : [];
+
+  return {
+    ...dto,
+    id: dto.id,
+    title: dto.title || '',
+    description: dto.description || '',
+    imageKey,
+    image: getStorageImageUrl(imageKey),
+    authorId: author.id ?? dto.authorId ?? null,
+    author: author.username || dto.authorUsername || '',
+    authorName: author.displayName || author.username || dto.authorName || '',
+    authorAvatar: getStorageImageUrl(author.avatarUrl || author.avatar || ''),
+    isPublic: dto.isPublicFlag ?? dto.publicFlag ?? true,
+    visibility: (dto.isPublicFlag ?? dto.publicFlag ?? true) ? 'public' : 'private',
+    likes: Number(dto.likes ?? dto.likeCount ?? 0),
+    tags,
+    createdAt: dto.createdAt,
+    source: 'backend',
+  };
+}
+
+function getErrorMessage(error, fallback) {
+  return error?.response?.data?.message
+    || error?.response?.data?.error
+    || error?.message
+    || fallback;
 }
 
 export const artApi = {
-  async getAll() {
-    return readStoredArts();
+  async getAll({ page = 0, size = 20 } = {}) {
+    const { data } = await api.get('/api/arts', { params: { page, size } });
+    return unwrapPage(data).map(normalizeArt);
   },
-  async getByAuthor(username) {
-    return readStoredArts().filter((art) => art.author === username);
+
+  async getByAuthor(authorId, { page = 0, size = 100 } = {}) {
+    if (!authorId) return [];
+    const { data } = await api.get(`/api/arts/author/${encodeURIComponent(authorId)}`, {
+      params: { page, size },
+    });
+    return unwrapPage(data).map(normalizeArt);
   },
+
   async getById(id) {
-    const storedArt = readStoredArts().find((art) => String(art.id) === String(id));
-    if (storedArt) return storedArt;
-    return mockArts.find((art) => String(art.id) === String(id)) || null;
+    try {
+      const { data } = await api.get(`/api/arts/${encodeURIComponent(id)}`);
+      return normalizeArt(data);
+    } catch (error) {
+      if (error?.response?.status === 404) return null;
+      const requestError = new Error(getErrorMessage(error, 'Не удалось загрузить публикацию.'));
+      requestError.status = error?.response?.status;
+      requestError.response = error?.response;
+      throw requestError;
+    }
   },
+
   async create(payload) {
-    const arts = readStoredArts();
-    const publication = { ...payload };
-    delete publication.category;
-    const created = {
-      id: `local-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      ...publication,
-      createdAt: new Date().toISOString(),
-      likes: 0,
-      source: 'local',
-    };
-    writeStoredArts([created, ...arts]);
-    return created;
+    try {
+      const { data } = await api.post('/api/arts', {
+        title: payload.title,
+        description: payload.description || '',
+        image: payload.imageKey || payload.image,
+        isPublicFlag: payload.isPublic !== false,
+      });
+      return normalizeArt(data);
+    } catch (error) {
+      throw new Error(getErrorMessage(error, 'Не удалось создать публикацию.'));
+    }
   },
+
   async update(id, changes) {
-    const arts = readStoredArts();
-    const index = arts.findIndex((art) => String(art.id) === String(id));
-    if (index === -1) {
-      throw new Error('Не удалось найти публикацию для редактирования.');
+    try {
+      const body = {};
+      if (changes.title !== undefined) body.title = changes.title;
+      if (changes.description !== undefined) body.description = changes.description;
+      if (changes.imageKey !== undefined) body.image = changes.imageKey;
+      if (changes.isPublic !== undefined) body.isPublicFlag = changes.isPublic;
+      const { data } = await api.put(`/api/arts/${encodeURIComponent(id)}`, body);
+      return normalizeArt(data);
+    } catch (error) {
+      throw new Error(getErrorMessage(error, 'Не удалось обновить публикацию.'));
     }
-
-    const updated = { ...arts[index], ...changes, id: arts[index].id, source: 'local' };
-    delete updated.category;
-    arts[index] = updated;
-    writeStoredArts(arts);
-    return updated;
   },
-  async remove(id) {
-    const arts = readStoredArts();
-    const nextArts = arts.filter((art) => String(art.id) !== String(id));
-    if (nextArts.length === arts.length) {
-      throw new Error('Не удалось найти публикацию для удаления.');
-    }
 
-    writeStoredArts(nextArts);
-    return { id, removed: true };
+  async remove(id) {
+    try {
+      await api.delete(`/api/arts/${encodeURIComponent(id)}`);
+      return { id, removed: true };
+    } catch (error) {
+      throw new Error(getErrorMessage(error, 'Не удалось удалить публикацию.'));
+    }
   },
 };

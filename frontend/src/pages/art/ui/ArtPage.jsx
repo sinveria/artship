@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { artApi } from '../../../entities/art/api/artApi';
+import { uploadImage } from '../../../features/image-upload/api/uploadImage';
+import { LikeButton } from '../../../features/like/ui/LikeButton';
 import { getProfileByUsername } from '../../../entities/user/api/userApi';
 import { useAuth } from '../../../features/auth/model/AuthContext';
 import { Avatar, Button, Card, Input, Modal, Textarea } from '../../../shared/ui';
@@ -66,17 +68,20 @@ export function ArtPage() {
   const [deleting, setDeleting] = useState(false);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [error, setError] = useState('');
+  const [loadError, setLoadError] = useState('');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [tagsInput, setTagsInput] = useState('');
   const [isPublic, setIsPublic] = useState(true);
   const [image, setImage] = useState('');
+  const [imageFile, setImageFile] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
     setArt(null);
     setAuthorProfile(null);
+    setLoadError('');
 
     artApi.getById(decodeURIComponent(artId))
       .then(async (result) => {
@@ -95,8 +100,14 @@ export function ArtPage() {
           if (!cancelled) setAuthorProfile(profile);
         }
       })
-      .catch(() => {
-        if (!cancelled) setArt(null);
+      .catch((requestError) => {
+        if (!cancelled) {
+          setArt(null);
+          const status = requestError?.response?.status || requestError?.status;
+          setLoadError(status >= 500
+            ? 'Сервер ArtShip вернул ошибку при загрузке публикации. Это не означает, что публикация удалена. Проверь backend logs.'
+            : requestError?.message || 'Не удалось загрузить публикацию.');
+        }
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -109,7 +120,7 @@ export function ArtPage() {
     (art.authorId && String(art.authorId) === String(user.id))
     || art.author?.toLowerCase() === user.username?.toLowerCase()
   ));
-  const canManage = isOwner && (art?.source === 'local' || String(art?.id).startsWith('local-'));
+  const canManage = isOwner;
   const isPrivate = art?.isPublic === false || art?.visibility === 'private';
   const canView = !isPrivate || isOwner;
   const authorName = authorProfile?.displayName || art?.authorName || art?.author || 'Автор ArtShip';
@@ -123,6 +134,7 @@ export function ArtPage() {
     setTagsInput((art.tags || []).join(', '));
     setIsPublic(art.isPublic !== false && art.visibility !== 'private');
     setImage(art.image || '');
+    setImageFile(null);
     setError('');
     setEditing(true);
   }
@@ -138,6 +150,7 @@ export function ArtPage() {
     setError('');
     try {
       setImage(await readImage(file));
+      setImageFile(file);
     } catch (err) {
       setError(err.message || 'Не удалось загрузить изображение.');
     } finally {
@@ -153,12 +166,16 @@ export function ArtPage() {
     const normalizedTags = [...new Set(tagsInput.split(',').map((tag) => tag.trim().replace(/^#/, '').slice(0, 24)).filter(Boolean))].slice(0, 10);
     setSaving(true);
     try {
+      let imageKey;
+      if (imageFile) {
+        const uploaded = await uploadImage(imageFile);
+        imageKey = uploaded.key;
+      }
       const updated = await artApi.update(art.id, {
         title: title.trim(),
         description: description.trim(),
-        tags: normalizedTags,
         isPublic,
-        image,
+        ...(imageKey ? { imageKey } : {}),
       });
       setArt(updated);
       setEditing(false);
@@ -204,8 +221,8 @@ export function ArtPage() {
     return (
       <main className={styles.statePage}>
         <div className={styles.stateIcon}>⌕</div>
-        <h1>Публикация не найдена</h1>
-        <p>Возможно, работа была удалена или ссылка устарела.</p>
+        <h1>{loadError ? 'Не удалось загрузить публикацию' : 'Публикация не найдена'}</h1>
+        <p>{loadError || 'Возможно, работа была удалена или ссылка устарела.'}</p>
         <Button onClick={() => navigate("/")}>Вернуться в ленту</Button>
       </main>
     );
@@ -277,12 +294,12 @@ export function ArtPage() {
               </div>
 
               <div className={styles.footer}>
-                <div className={styles.engagement}><span>♡</span><strong>{Number(art.likes) || 0}</strong><span>отметок нравится</span></div>
+                <div className={styles.engagement}><LikeButton artId={art.id} initialCount={art.likes} /><span>отметок нравится</span></div>
                 <Button type="button" variant="secondary" className={`${styles.saveButton} ${isSaved ? styles.saved : ''}`} onClick={toggleSave}>
                   <span>{isSaved ? '♥' : '♡'}</span>{isSaved ? 'Сохранено' : 'Сохранить'}
                 </Button>
               </div>
-              <div className={styles.authorNote}>Работа опубликована на ArtShip. Поддержи автора, посетив его профиль.</div>
+              <div className={styles.authorNote}>Работа опубликована на ArtShip.</div>
             </>
           )}
           {!editing && error && <p className={styles.inlineError} role="alert">{error}</p>}

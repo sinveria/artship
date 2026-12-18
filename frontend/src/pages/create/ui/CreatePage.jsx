@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../features/auth/model/AuthContext';
 import { artApi } from '../../../entities/art/api/artApi';
+import { uploadImage } from '../../../features/image-upload/api/uploadImage';
 import { Button, Card, Input, Textarea } from '../../../shared/ui';
 import styles from './CreatePage.module.css';
 
@@ -40,6 +41,7 @@ export function CreatePage() {
   const navigate = useNavigate();
   const fileInput = useRef(null);
   const [image, setImage] = useState('');
+  const [imageFile, setImageFile] = useState(null);
   const [imageName, setImageName] = useState('');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -59,6 +61,7 @@ export function CreatePage() {
     try {
       const dataUrl = await readImage(file);
       setImage(dataUrl);
+      setImageFile(file);
       setImageName(file.name);
     } catch (err) {
       setError(err.message || 'Не удалось загрузить изображение.');
@@ -92,10 +95,11 @@ export function CreatePage() {
     if (title.trim().length < 2) return setError('Название должно содержать не менее двух символов.');
     setBusy(true);
     try {
+      if (!imageFile) throw new Error('Выбери изображение для публикации ещё раз.');
+      const uploaded = await uploadImage(imageFile);
       await artApi.create({
-        title: title.trim(), description: description.trim(), image,
-        author: user.username, authorId: user.id, authorName: user.displayName || user.username,
-        tags, isPublic,
+        title: title.trim(), description: description.trim(), imageKey: uploaded.key,
+        isPublic,
       });
       navigate(`/profile/${encodeURIComponent(user.username)}`, { state: { notice: 'Публикация сохранена.' } });
     } catch (err) {
@@ -118,7 +122,7 @@ export function CreatePage() {
           {image ? (
             <div className={styles.preview}>
               <img src={image} alt="Предпросмотр публикации" />
-              <div className={styles.previewActions}><span title={imageName}>{imageName}</span><Button type="button" variant="danger" size="sm" onClick={() => { setImage(''); setImageName(''); }}>Удалить</Button></div>
+              <div className={styles.previewActions}><span title={imageName}>{imageName}</span><Button type="button" variant="danger" size="sm" onClick={() => { setImage(''); setImageFile(null); setImageName(''); }}>Удалить</Button></div>
             </div>
           ) : (
             <Button className={styles.dropzone} variant="secondary" type="button" onClick={() => fileInput.current?.click()}>
@@ -127,7 +131,7 @@ export function CreatePage() {
           )}
           <input ref={fileInput} className={styles.hiddenInput} type="file" accept="image/*" onChange={handleFile} />
           {image && <Button className={styles.changeImage} variant="ghost" size="sm" type="button" onClick={() => fileInput.current?.click()}>Заменить изображение</Button>}
-          <div className={styles.tip}><span>✳</span><p>Изображение будет оптимизировано и сохранено в браузере. Позже источник хранения можно будет заменить на API без изменения формы.</p></div>
+          <div className={styles.tip}><span>✳</span><p>Изображение будет загружено в хранилище ArtShip, а публикация сохранится на сервере.</p></div>
         </Card>
 
         <Card as="section" padding="none" className={styles.detailsPanel}>
