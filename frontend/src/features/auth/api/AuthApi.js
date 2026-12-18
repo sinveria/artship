@@ -97,3 +97,26 @@ export async function logout() {
     localStorage.removeItem(ACCESS_TOKEN_KEY);
   }
 }
+
+
+export async function verifyEmail(token) {
+  try {
+    const { data } = await api.get('/api/auth/verify-email', {
+      params: { token },
+    });
+    return data;
+  } catch (error) {
+    throw new Error(getErrorMessage(error, 'Не удалось подтвердить электронную почту.'));
+  }
+}
+
+export async function resendVerificationEmail(email) {
+  try {
+    const { data } = await api.post('/api/auth/resend-verification', null, {
+      params: { email: email.trim().toLowerCase() },
+    });
+    return data;
+  } catch (error) {
+    throw new Error(getErrorMessage(error, 'Не удалось отправить письмо повторно.'));
+  }
+}

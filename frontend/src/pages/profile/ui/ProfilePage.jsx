@@ -4,6 +4,7 @@ import { useAuth } from '../../../features/auth/model/AuthContext';
 import { getProfileByUsername } from '../../../entities/user/api/userApi';
 import { mockArts } from '../../../shared/mocks/mockArts';
 import { artApi } from '../../../entities/art/api/artApi';
+import { followApi } from '../../../entities/follow/api/followApi';
 import { Avatar, Button, Card } from '../../../shared/ui';
 import styles from './ProfilePage.module.css';
 
@@ -30,6 +31,8 @@ export function ProfilePage() {
   const [activeTab, setActiveTab] = useState('works');
   const [savedIds] = useState(readSavedArts);
   const [localArts, setLocalArts] = useState([]);
+  const [following, setFollowing] = useState(false);
+  const [followLoading, setFollowLoading] = useState(false);
 
   useEffect(() => {
     if (!profile?.isCurrentUser) return;
@@ -37,6 +40,42 @@ export function ProfilePage() {
   }, [profile]);
 
   const isOwnProfile = Boolean(user && user.username?.toLowerCase() === decodeURIComponent(username).toLowerCase());
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!user?.id || !profile?.id || isOwnProfile) {
+      setFollowing(false);
+      return () => { cancelled = true; };
+    }
+    followApi.isFollowing(profile.id)
+      .then((value) => { if (!cancelled) setFollowing(value); })
+      .catch(() => { if (!cancelled) setFollowing(false); });
+    return () => { cancelled = true; };
+  }, [user?.id, profile?.id, isOwnProfile]);
+
+  async function toggleProfileFollow() {
+    if (!user) {
+      navigate('/login', { state: { from: `/profile/${encodeURIComponent(username)}` } });
+      return;
+    }
+    if (!profile?.id || followLoading) return;
+    setFollowLoading(true);
+    try {
+      if (following) {
+        await followApi.unfollow(profile.id);
+        setFollowing(false);
+        setProfile((current) => ({ ...current, followers: Math.max(0, (current.followers || 0) - 1) }));
+      } else {
+        await followApi.follow(profile.id);
+        setFollowing(true);
+        setProfile((current) => ({ ...current, followers: (current.followers || 0) + 1 }));
+      }
+    } catch (error) {
+      console.error('Follow action failed:', error);
+    } finally {
+      setFollowLoading(false);
+    }
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -58,6 +97,9 @@ export function ProfilePage() {
         isCurrentUser: true,
       };
       setProfile(ownProfile);
+      followApi.getCounts(user.id).then((counts) => {
+        if (!cancelled) setProfile((current) => current?.isCurrentUser ? { ...current, ...counts } : current);
+      }).catch(() => {});
       setLoading(false);
       return () => { cancelled = true; };
     }
@@ -119,9 +161,9 @@ export function ProfilePage() {
             {isOwnProfile && <Button onClick={() => navigate('/create')}>＋ Создать публикацию</Button>}
             {isOwnProfile
               ? <Button variant="secondary" onClick={() => navigate('/profile-setup')}>Редактировать профиль</Button>
-              : <Button onClick={(event) => {
-                  event.currentTarget.textContent = event.currentTarget.textContent === 'Подписаться' ? 'Вы подписаны' : 'Подписаться';
-                }}>Подписаться</Button>}
+              : <Button loading={followLoading} variant={following ? 'secondary' : 'primary'} onClick={toggleProfileFollow}>
+                  {following ? 'Вы подписаны' : 'Подписаться'}
+                </Button>}
           </div>
           <div className={styles.identity}>
             <p className={styles.handle}>@{profile.username}</p>

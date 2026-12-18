@@ -30,7 +30,7 @@ export function RegisterPage() {
     setLoading(true);
     try {
       await signUp({ username: form.username, email: form.email, password: form.password });
-      navigate('/login', { state: { registered: true } });
+      navigate(`/verify-email?sent=1&email=${encodeURIComponent(form.email.trim())}`);
     } catch (err) {
       setError(err.message || 'Не удалось создать аккаунт.');
     } finally {

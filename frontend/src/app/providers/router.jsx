@@ -3,6 +3,7 @@ import { Header } from '@/widgets/header/ui/Header';
 import { HomePage } from '@/pages/home';
 import { LoginPage } from '@/pages/login';
 import { RegisterPage } from '@/pages/register';
+import { VerifyEmailPage } from '@/pages/verify-email';
 import { ProfilePage } from '@/pages/profile';
 import { ProfileSetupPage } from '@/pages/profile-setup';
 import { ConnectionsPage } from '@/pages/connections';
@@ -20,6 +21,7 @@ export function AppRouter() {
       <Route path="/" element={<AppLayout><HomePage /></AppLayout>} />
       <Route path="/login" element={<AppLayout><LoginPage /></AppLayout>} />
       <Route path="/register" element={<AppLayout><RegisterPage /></AppLayout>} />
+      <Route path="/verify-email" element={<AppLayout><VerifyEmailPage /></AppLayout>} />
       <Route path="/profile-setup" element={<AppLayout><ProfileSetupPage /></AppLayout>} />
       <Route path="/profile/:username" element={<AppLayout><ProfilePage /></AppLayout>} />
       <Route path="/profile/:username/connections" element={<AppLayout><ConnectionsPage /></AppLayout>} />
