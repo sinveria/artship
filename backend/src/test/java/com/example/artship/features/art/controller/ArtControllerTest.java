@@ -36,6 +36,21 @@ class ArtControllerTest {
     @MockBean private UserRepository userRepository;
 
     @Test
+    void getArtsShouldReturnPublicArtsPage() throws Exception {
+        when(artService.getPublicArts(any(Pageable.class)))
+                .thenAnswer(invocation -> Page.empty(invocation.getArgument(0)));
+
+        mockMvc.perform(get("/api/arts")
+                        .param("page", "0")
+                        .param("size", "20"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content").isArray())
+                .andExpect(jsonPath("$.totalElements").value(0));
+
+        verify(artService).getPublicArts(any(Pageable.class));
+    }
+
+    @Test
     void getArtByIdShouldReturnNotFoundWhenArtDoesNotExist() throws Exception {
         when(artService.getArtByIdForViewing(1L))
                 .thenThrow(new IllegalArgumentException("Арт не найден"));
