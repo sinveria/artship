@@ -175,6 +175,7 @@ export function ArtPage() {
         title: title.trim(),
         description: description.trim(),
         isPublic,
+        tags: normalizedTags,
         ...(imageKey ? { imageKey } : {}),
       });
       setArt(updated);

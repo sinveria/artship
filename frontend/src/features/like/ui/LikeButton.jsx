@@ -3,7 +3,7 @@ import { useAuth } from '../../auth/model/AuthContext';
 import { addLike, getIsLiked, getLikeCount, removeLike } from '../api/likeApi';
 import styles from './LikeButton.module.css';
 
-export function LikeButton({ artId, initialCount = 0, compact = false }) {
+export function LikeButton({ artId, initialCount = 0, compact = false, className = '' }) {
   const { user, isAuthenticated } = useAuth();
   const [count, setCount] = useState(Number(initialCount) || 0);
   const [liked, setLiked] = useState(false);
@@ -59,7 +59,7 @@ export function LikeButton({ artId, initialCount = 0, compact = false }) {
   }, [artId, count, isAuthenticated, liked, loading, user?.id]);
 
   return (
-    <span className={`${styles.wrapper} ${compact ? styles.compact : ''}`}>
+    <span className={`${styles.wrapper} ${compact ? styles.compact : ''} ${className}`}>
       <button
         type="button"
         className={`${styles.button} ${liked ? styles.liked : ''}`}

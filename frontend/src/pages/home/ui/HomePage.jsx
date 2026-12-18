@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { artApi } from '../../../entities/art/api/artApi';
+import { LikeButton } from '../../../features/like/ui/LikeButton';
 import { mockArts } from '../model/mockArts';
 import styles from './HomePage.module.css';
 
@@ -95,6 +96,9 @@ export function HomePage() {
                   <Link className={styles.artLink} to={`/art/${encodeURIComponent(art.id)}`} aria-label={`Открыть публикацию «${art.title}»`}>
                     <img src={art.image} alt={art.title} loading="lazy" />
                   </Link>
+                  {art.isLocalPublication && (
+                    <LikeButton artId={art.id} initialCount={art.likes} compact />
+                  )}
                   <button type="button" onClick={() => toggleSave(art.id)}
                     className={`${styles.saveButton} ${savedIds.includes(art.id) ? styles.saved : ''}`}
                     aria-label={savedIds.includes(art.id) ? 'Убрать из сохранённого' : 'Сохранить работу'}>
@@ -102,7 +106,7 @@ export function HomePage() {
                   </button>
                 </div>
                 <div className={styles.cardInfo}>
-                  <div className={styles.cardTitleRow}><h3><Link to={`/art/${encodeURIComponent(art.id)}`}>{art.title}</Link></h3><span>♡ {art.likes || 0}</span></div>
+                  <div className={styles.cardTitleRow}><h3><Link to={`/art/${encodeURIComponent(art.id)}`}>{art.title}</Link></h3></div>
                   <p><Link to={`/profile/${encodeURIComponent(art.author)}`}>@{art.author}</Link></p>
                 </div>
               </article>

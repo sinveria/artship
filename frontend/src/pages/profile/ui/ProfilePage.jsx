@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../../../features/auth/model/AuthContext';
 import { getProfileByUsername } from '../../../entities/user/api/userApi';
 import { artApi } from '../../../entities/art/api/artApi';
+import { LikeButton } from '../../../features/like/ui/LikeButton';
 import { followApi } from '../../../entities/follow/api/followApi';
 import { Avatar, Button, Card } from '../../../shared/ui';
 import styles from './ProfilePage.module.css';
@@ -267,20 +268,19 @@ export function ProfilePage() {
           <div className={styles.masonry}>
             {visibleArts.map((art) => (
               <Card
-                as={Link}
-                to={`/art/${encodeURIComponent(art.id)}`}
+                as="article"
                 padding="sm"
-                interactive
                 className={styles.artCard}
                 key={art.id}
-                aria-label={`Открыть публикацию: ${art.title}`}
               >
                 <div className={`${styles.artImage} ${styles[art.height || 'medium']}`}>
-                  <img src={art.image} alt={art.title} loading="lazy" />
-                  <span className={styles.likeBadge} aria-label="Открыть публикацию">♡</span>
+                  <Link to={`/art/${encodeURIComponent(art.id)}`} aria-label={`Открыть публикацию: ${art.title}`}>
+                    <img src={art.image} alt={art.title} loading="lazy" />
+                  </Link>
+                  <LikeButton artId={art.id} initialCount={art.likes} compact />
                 </div>
                 <div className={styles.artInfo}>
-                  <h3>{art.title}</h3>
+                  <h3><Link to={`/art/${encodeURIComponent(art.id)}`}>{art.title}</Link></h3>
                 </div>
               </Card>
             ))}
