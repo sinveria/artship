@@ -77,6 +77,7 @@ export function Header() {
                 <Avatar src={user.avatar} name={user.displayName || user.username} size="sm" />
                 <span>@{user.username}</span>
               </Link>
+              <Button as={Link} to="/settings" variant="ghost" size="sm">Настройки</Button>
               <Button variant="ghost" size="sm" onClick={handleSignOut}>Выйти</Button>
             </>
           ) : (

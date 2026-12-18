@@ -82,6 +82,7 @@ export async function updateUserProfile(profileData) {
       displayName: profileData.displayName,
       avatarUrl: profileData.avatarKey ?? profileData.avatar,
       bio: profileData.bio,
+      isPublic: profileData.isPublic,
     };
     const { data } = await api.put('/api/users/me', payload);
     return normalizeUser(data);
@@ -98,15 +99,16 @@ export async function logout() {
   }
 }
 
-
 export async function verifyEmail(token) {
   try {
-    const { data } = await api.get('/api/auth/verify-email', {
+    const { data } = await api.post('/api/auth/verify-email', null, {
       params: { token },
     });
     return data;
   } catch (error) {
-    throw new Error(getErrorMessage(error, 'Не удалось подтвердить электронную почту.'));
+    throw new Error(
+      getErrorMessage(error, 'Не удалось подтвердить почту.')
+    );
   }
 }
 
@@ -117,6 +119,8 @@ export async function resendVerificationEmail(email) {
     });
     return data;
   } catch (error) {
-    throw new Error(getErrorMessage(error, 'Не удалось отправить письмо повторно.'));
+    throw new Error(
+      getErrorMessage(error, 'Не удалось повторно отправить письмо.')
+    );
   }
 }

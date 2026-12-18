@@ -72,6 +72,7 @@ export function LoginPage() {
           </Button>
         </form>
 
+        <p className={styles.switch}><Link to="/forgot-password">Забыли пароль?</Link></p>
         <p className={styles.switch}>Ещё нет аккаунта? <Link to="/register">Зарегистрироваться</Link></p>
       </Card>
     </main>

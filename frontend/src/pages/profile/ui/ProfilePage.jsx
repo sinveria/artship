@@ -4,7 +4,7 @@ import { useAuth } from '../../../features/auth/model/AuthContext';
 import { getProfileByUsername } from '../../../entities/user/api/userApi';
 import { mockArts } from '../../../shared/mocks/mockArts';
 import { artApi } from '../../../entities/art/api/artApi';
-import { followApi } from '../../../entities/follow/api/followApi';
+import { getSocialLinks } from '../../../entities/user/api/socialLinksApi';
 import { Avatar, Button, Card } from '../../../shared/ui';
 import styles from './ProfilePage.module.css';
 
@@ -31,8 +31,7 @@ export function ProfilePage() {
   const [activeTab, setActiveTab] = useState('works');
   const [savedIds] = useState(readSavedArts);
   const [localArts, setLocalArts] = useState([]);
-  const [following, setFollowing] = useState(false);
-  const [followLoading, setFollowLoading] = useState(false);
+  const [profileSocialLinks, setProfileSocialLinks] = useState([]);
 
   useEffect(() => {
     if (!profile?.isCurrentUser) return;
@@ -40,42 +39,6 @@ export function ProfilePage() {
   }, [profile]);
 
   const isOwnProfile = Boolean(user && user.username?.toLowerCase() === decodeURIComponent(username).toLowerCase());
-
-  useEffect(() => {
-    let cancelled = false;
-    if (!user?.id || !profile?.id || isOwnProfile) {
-      setFollowing(false);
-      return () => { cancelled = true; };
-    }
-    followApi.isFollowing(profile.id)
-      .then((value) => { if (!cancelled) setFollowing(value); })
-      .catch(() => { if (!cancelled) setFollowing(false); });
-    return () => { cancelled = true; };
-  }, [user?.id, profile?.id, isOwnProfile]);
-
-  async function toggleProfileFollow() {
-    if (!user) {
-      navigate('/login', { state: { from: `/profile/${encodeURIComponent(username)}` } });
-      return;
-    }
-    if (!profile?.id || followLoading) return;
-    setFollowLoading(true);
-    try {
-      if (following) {
-        await followApi.unfollow(profile.id);
-        setFollowing(false);
-        setProfile((current) => ({ ...current, followers: Math.max(0, (current.followers || 0) - 1) }));
-      } else {
-        await followApi.follow(profile.id);
-        setFollowing(true);
-        setProfile((current) => ({ ...current, followers: (current.followers || 0) + 1 }));
-      }
-    } catch (error) {
-      console.error('Follow action failed:', error);
-    } finally {
-      setFollowLoading(false);
-    }
-  }
 
   useEffect(() => {
     let cancelled = false;
@@ -87,6 +50,7 @@ export function ProfilePage() {
         username: user.username,
         displayName: user.displayName || user.username,
         bio: user.bio || 'Пока здесь нет описания. Расскажи о себе и своём творчестве.',
+        isPublic: user.isPublic ?? true,
         location: user.location || '',
         website: user.website || '',
         avatar: user.avatar || '',
@@ -97,9 +61,6 @@ export function ProfilePage() {
         isCurrentUser: true,
       };
       setProfile(ownProfile);
-      followApi.getCounts(user.id).then((counts) => {
-        if (!cancelled) setProfile((current) => current?.isCurrentUser ? { ...current, ...counts } : current);
-      }).catch(() => {});
       setLoading(false);
       return () => { cancelled = true; };
     }
@@ -117,6 +78,18 @@ export function ProfilePage() {
 
     return () => { cancelled = true; };
   }, [username, user, isOwnProfile]);
+
+  useEffect(() => {
+    if (!profile?.id) {
+      setProfileSocialLinks([]);
+      return undefined;
+    }
+    let active = true;
+    getSocialLinks(profile.id, { onlyVisible: true })
+      .then((items) => { if (active) setProfileSocialLinks(items); })
+      .catch(() => { if (active) setProfileSocialLinks([]); });
+    return () => { active = false; };
+  }, [profile?.id]);
 
   const arts = useMemo(() => {
     if (!profile) return [];
@@ -151,8 +124,7 @@ export function ProfilePage() {
   return (
     <main className={styles.page}>
       <Card as="section" padding="none" className={styles.profileCard}>
-        <div className={styles.cover}>
-          {profile.cover && <img src={profile.cover} alt="" />}
+        <div className={styles.cover} aria-hidden="true">
           <div className={styles.coverTint} />
         </div>
         <div className={styles.profileMain}>
@@ -160,10 +132,10 @@ export function ProfilePage() {
           <div className={styles.profileActions}>
             {isOwnProfile && <Button onClick={() => navigate('/create')}>＋ Создать публикацию</Button>}
             {isOwnProfile
-              ? <Button variant="secondary" onClick={() => navigate('/profile-setup')}>Редактировать профиль</Button>
-              : <Button loading={followLoading} variant={following ? 'secondary' : 'primary'} onClick={toggleProfileFollow}>
-                  {following ? 'Вы подписаны' : 'Подписаться'}
-                </Button>}
+              ? <Button variant="secondary" onClick={() => navigate('/settings')}>Редактировать профиль</Button>
+              : <Button onClick={(event) => {
+                  event.currentTarget.textContent = event.currentTarget.textContent === 'Подписаться' ? 'Вы подписаны' : 'Подписаться';
+                }}>Подписаться</Button>}
           </div>
           <div className={styles.identity}>
             <p className={styles.handle}>@{profile.username}</p>
@@ -174,10 +146,12 @@ export function ProfilePage() {
               {profile.website && <a href={/^https?:\/\//i.test(profile.website) ? profile.website : `https://${profile.website}`} target="_blank" rel="noreferrer"><span aria-hidden="true">↗</span>{profile.website.replace(/^https?:\/\//i, '')}</a>}
               {profile.joinedAt && <span><span aria-hidden="true">◷</span>На ArtShip с {new Date(profile.joinedAt).toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' })}</span>}
             </div>
-            {profile.socialLinks && Object.entries(profile.socialLinks).filter(([, value]) => value).length > 0 && (
+            {profileSocialLinks.length > 0 && (
               <div className={styles.socialLinks}>
-                {Object.entries(profile.socialLinks).filter(([, value]) => value).map(([network, url]) => (
-                  <a key={network} href={url} target="_blank" rel="noreferrer">{network.charAt(0).toUpperCase() + network.slice(1)} <span aria-hidden="true">↗</span></a>
+                {profileSocialLinks.map((item) => (
+                  <a key={item.id || item.platform} href={/^https?:\/\//i.test(item.url) ? item.url : `https://${item.url}`} target="_blank" rel="noreferrer">
+                    {item.platform.charAt(0) + item.platform.slice(1).toLowerCase()} <span aria-hidden="true">↗</span>
+                  </a>
                 ))}
               </div>
             )}
