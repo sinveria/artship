@@ -5,6 +5,7 @@ import java.util.Map;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -39,15 +40,20 @@ public class AuthController {
             User user = authService.register(authRequest);
 
             Map<String, Object> response = new HashMap<>();
-            response.put("message", "Registration successful");
+            response.put("message", "Registration successful. Please check your email to verify your account.");
             response.put("user", new UserDto(user));
-            response.put("requiresEmailVerification", false);
+            response.put("requiresEmailVerification", true);
 
             return ResponseEntity.status(HttpStatus.CREATED).body(response);
         } catch (IllegalArgumentException e) {
             return errorResponse(HttpStatus.BAD_REQUEST, e.getMessage());
+        } catch (IllegalStateException e) {
+            return errorResponse(
+                    HttpStatus.SERVICE_UNAVAILABLE,
+                    "Registration email could not be sent. Please try again later."
+            );
         } catch (RuntimeException e) {
-            return errorResponse(HttpStatus.BAD_REQUEST, e.getMessage());
+            return errorResponse(HttpStatus.INTERNAL_SERVER_ERROR, "Registration failed");
         }
     }
 
@@ -122,15 +128,29 @@ public class AuthController {
         }
     }
 
+    @GetMapping("/verify-email")
+    public ResponseEntity<?> verifyEmailFromLink(
+            @RequestParam String token
+    ) {
+        return completeEmailVerification(token);
+    }
+
     @PostMapping("/verify-email")
     public ResponseEntity<?> verifyEmail(
             @RequestParam String token
     ) {
+        return completeEmailVerification(token);
+    }
+
+    private ResponseEntity<?> completeEmailVerification(String token) {
         try {
             authService.verifyEmail(token);
 
             Map<String, String> result = new HashMap<>();
-            result.put("message", "Email successfully verified");
+            result.put(
+                    "message",
+                    "Email successfully verified. You can now return to ArtShip and log in."
+            );
 
             return ResponseEntity.ok(result);
         } catch (IllegalArgumentException e) {

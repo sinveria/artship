@@ -13,13 +13,13 @@ import com.example.artship.features.storage.config.S3StorageProperties;
 import com.example.artship.features.storage.exception.StorageException;
 
 import software.amazon.awssdk.core.ResponseBytes;
+import software.amazon.awssdk.core.exception.SdkException;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.model.GetObjectResponse;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
-import software.amazon.awssdk.services.s3.model.S3Exception;
 
 @Service
 public class S3StorageService {
@@ -29,6 +29,11 @@ public class S3StorageService {
             "image/png", ".png",
             "image/webp", ".webp"
     );
+
+    private static final byte[] PNG_SIGNATURE = {
+        (byte) 0x89, 0x50, 0x4E, 0x47,
+        0x0D, 0x0A, 0x1A, 0x0A
+    };
 
     private final S3Client s3Client;
     private final S3StorageProperties properties;
@@ -45,21 +50,50 @@ public class S3StorageService {
     }
 
     public String upload(MultipartFile file) {
-        validateFile(file);
+        validateFileMetadata(file);
 
-        String contentType = file.getContentType()
-                .toLowerCase(Locale.ROOT);
-
-        String key = UUID.randomUUID()
-                + EXTENSIONS.get(contentType);
+        byte[] content;
 
         try {
-            byte[] content = file.getBytes();
+            content = file.getBytes();
+        } catch (IOException exception) {
+            throw new StorageException(
+                    "Не удалось прочитать загруженный файл",
+                    exception
+            );
+        }
 
+        if (content.length == 0) {
+            throw new IllegalArgumentException(
+                    "Файл не должен быть пустым"
+            );
+        }
+
+        if (content.length > properties.getMaxFileSize()) {
+            throw new IllegalArgumentException(
+                    "Размер изображения превышает допустимый предел"
+            );
+        }
+
+        String declaredContentType = file.getContentType()
+                .toLowerCase(Locale.ROOT);
+
+        String actualContentType = detectContentType(content);
+
+        if (!declaredContentType.equals(actualContentType)) {
+            throw new IllegalArgumentException(
+                    "Фактический формат файла не соответствует заявленному"
+            );
+        }
+
+        String key = UUID.randomUUID()
+                + EXTENSIONS.get(actualContentType);
+
+        try {
             PutObjectRequest request = PutObjectRequest.builder()
                     .bucket(bucket)
                     .key(key)
-                    .contentType(contentType)
+                    .contentType(actualContentType)
                     .contentLength((long) content.length)
                     .build();
 
@@ -70,7 +104,7 @@ public class S3StorageService {
 
             return key;
 
-        } catch (IOException | S3Exception exception) {
+        } catch (SdkException exception) {
             throw new StorageException(
                     "Не удалось загрузить изображение в хранилище",
                     exception
@@ -89,7 +123,7 @@ public class S3StorageService {
 
             return s3Client.getObjectAsBytes(request);
 
-        } catch (S3Exception exception) {
+        } catch (SdkException exception) {
             throw new StorageException(
                     "Не удалось получить изображение из хранилища",
                     exception
@@ -108,7 +142,7 @@ public class S3StorageService {
 
             s3Client.deleteObject(request);
 
-        } catch (S3Exception exception) {
+        } catch (SdkException exception) {
             throw new StorageException(
                     "Не удалось удалить изображение из хранилища",
                     exception
@@ -116,7 +150,7 @@ public class S3StorageService {
         }
     }
 
-    private void validateFile(MultipartFile file) {
+    private void validateFileMetadata(MultipartFile file) {
         if (file == null || file.isEmpty()) {
             throw new IllegalArgumentException(
                     "Файл не должен быть пустым"
@@ -138,6 +172,46 @@ public class S3StorageService {
                     "Недопустимый формат изображения"
             );
         }
+    }
+
+    private String detectContentType(byte[] content) {
+        if (content.length >= PNG_SIGNATURE.length
+                && startsWith(content, PNG_SIGNATURE)) {
+            return "image/png";
+        }
+
+        if (content.length >= 3
+                && (content[0] & 0xFF) == 0xFF
+                && (content[1] & 0xFF) == 0xD8
+                && (content[2] & 0xFF) == 0xFF) {
+            return "image/jpeg";
+        }
+
+        if (content.length >= 12
+                && content[0] == 'R'
+                && content[1] == 'I'
+                && content[2] == 'F'
+                && content[3] == 'F'
+                && content[8] == 'W'
+                && content[9] == 'E'
+                && content[10] == 'B'
+                && content[11] == 'P') {
+            return "image/webp";
+        }
+
+        throw new IllegalArgumentException(
+                "Содержимое файла не является поддерживаемым изображением"
+        );
+    }
+
+    private boolean startsWith(byte[] content, byte[] signature) {
+        for (int i = 0; i < signature.length; i++) {
+            if (content[i] != signature[i]) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private void validateKey(String key) {

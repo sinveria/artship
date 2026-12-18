@@ -1,23 +1,25 @@
 package com.example.artship.features.auth.controller;
 
+import java.util.Map;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import static org.mockito.ArgumentMatchers.any;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
-
-import java.util.Map;
-
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
+import com.example.artship.entities.user.model.User;
+import com.example.artship.features.auth.request.AuthRequest;
 import com.example.artship.features.auth.service.AuthService;
 
 @ExtendWith(MockitoExtension.class)
@@ -30,13 +32,47 @@ class AuthControllerTest {
     private AuthController authController;
 
     @Test
+    void registerShouldRequireEmailVerification() {
+        User user = org.mockito.Mockito.mock(User.class);
+        when(authService.register(any(AuthRequest.class))).thenReturn(user);
+
+        ResponseEntity<?> response = authController.register(
+                new AuthRequest("testuser", "test@example.com", "password123")
+        );
+
+        assertEquals(HttpStatus.CREATED, response.getStatusCode());
+        Map<?, ?> body = (Map<?, ?>) response.getBody();
+        assertNotNull(body);
+        assertEquals(true, body.get("requiresEmailVerification"));
+        assertTrue(((String) body.get("message")).contains("check your email"));
+
+        verify(authService).register(any(AuthRequest.class));
+        verifyNoMoreInteractions(authService);
+    }
+
+    @Test
     void verifyEmailShouldReturnSuccess() {
         ResponseEntity<?> response = authController.verifyEmail("valid-token");
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertNotNull(response.getBody());
         assertEquals(
-                "Email successfully verified",
+                "Email successfully verified. You can now return to ArtShip and log in.",
+                ((Map<?, ?>) response.getBody()).get("message")
+        );
+
+        verify(authService).verifyEmail("valid-token");
+        verifyNoMoreInteractions(authService);
+    }
+
+    @Test
+    void verifyEmailFromLinkShouldReturnSuccess() {
+        ResponseEntity<?> response
+                = authController.verifyEmailFromLink("valid-token");
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertEquals(
+                "Email successfully verified. You can now return to ArtShip and log in.",
                 ((Map<?, ?>) response.getBody()).get("message")
         );
 

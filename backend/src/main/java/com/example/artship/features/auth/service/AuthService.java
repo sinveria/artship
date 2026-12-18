@@ -108,6 +108,12 @@ public class AuthService {
 
         User savedUser = userRepository.save(user);
 
+        sendToken(
+                savedUser,
+                TokenType.EMAIL_VERIFICATION,
+                verificationTokenExpirationMinutes
+        );
+
         logger.info(
                 "User registered: username={}, id={}",
                 savedUser.getUsername(),
@@ -338,6 +344,12 @@ public class AuthService {
             );
         }
 
+        if (!user.isEmailVerified()) {
+            throw new IllegalArgumentException(
+                    "Email is not verified. Please check your inbox."
+            );
+        }
+
         String accessToken = jwtTokenUtil.generateAccessToken(user);
 
         Date expiration
@@ -519,6 +531,7 @@ public class AuthService {
             String password
     ) {
         return findByUsernameOrEmail(username)
+                .filter(User::isEmailVerified)
                 .filter(user -> passwordEncoder.matches(
                         password,
                         user.getPasswordHash()

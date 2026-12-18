@@ -27,7 +27,14 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     Boolean existsByEmail(String email);
 
+    boolean existsByAvatarUrl(String avatarUrl);
+
     Page<User> findByUsernameContainingIgnoreCase(
+            String username,
+            Pageable pageable
+    );
+
+    Page<User> findByUsernameContainingIgnoreCaseAndIsPublicTrue(
             String username,
             Pageable pageable
     );
