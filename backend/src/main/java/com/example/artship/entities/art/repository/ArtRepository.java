@@ -26,8 +26,7 @@ public interface ArtRepository extends JpaRepository<Art, Long> {
 
     boolean existsByImage(String image);
 
-    @Query("SELECT a FROM Art a WHERE a.isPublicFlag = true ORDER BY a.createdAt DESC")
-    Page<Art> findByIsPublicFlagTrueOrderByCreatedAtDesc(Pageable pageable);
+    Page<Art> findByIsPublicFlagTrue(Pageable pageable);
 
     @Query("SELECT a FROM Art a WHERE a.isPublicFlag = true AND "
             + "LOWER(a.title) LIKE LOWER(CONCAT('%', :title, '%'))")

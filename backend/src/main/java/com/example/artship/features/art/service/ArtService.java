@@ -58,7 +58,7 @@ public class ArtService {
     }
 
     public Page<Art> getPublicArts(Pageable pageable) {
-        return artRepository.findByIsPublicFlagTrueOrderByCreatedAtDesc(pageable);
+        return artRepository.findByIsPublicFlagTrue(pageable);
     }
 
     public Page<Art> getArtsByAuthor(Long authorId, Pageable pageable) {

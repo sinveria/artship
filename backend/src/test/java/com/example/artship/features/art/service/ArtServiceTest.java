@@ -92,7 +92,7 @@ class ArtServiceTest {
         Page<Art> expectedPage = new PageImpl<>(List.of(art));
         PageRequest pageable = PageRequest.of(0, 20);
 
-        when(artRepository.findByIsPublicFlagTrueOrderByCreatedAtDesc(pageable))
+        when(artRepository.findByIsPublicFlagTrue(pageable))
                 .thenReturn(expectedPage);
 
         Page<Art> result = artService.getPublicArts(pageable);
