@@ -1,82 +1,212 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../../features/auth/model/AuthContext';
+import { getProfileByUsername } from '../../../entities/user/api/userApi';
+import { followApi } from '../../../entities/follow/api/followApi';
+import { getStorageImageUrl } from '../../../shared/lib/image/getStorageImageUrl';
 import { Avatar, Button, Card, Input } from '../../../shared/ui';
-import { getConnections, toggleFollow } from '../api/connectionsApi';
 import styles from './ConnectionsPage.module.css';
-
-const EMPTY_COUNTS = { followers: 0, following: 0 };
 
 export function ConnectionsPage() {
   const { username = '' } = useParams();
   const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
   const { user } = useAuth();
+
   const [query, setQuery] = useState('');
-  const [data, setData] = useState(null);
+  const [profile, setProfile] = useState(null);
   const [people, setPeople] = useState([]);
-  const [counts, setCounts] = useState(EMPTY_COUNTS);
+  const [counts, setCounts] = useState({ followers: 0, following: 0 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [actionId, setActionId] = useState(null);
+  const [followState, setFollowState] = useState({});
+  const [pending, setPending] = useState({});
 
   const tab = params.get('tab') === 'following' ? 'following' : 'followers';
   const own = user?.username?.toLowerCase() === username.toLowerCase();
 
-  const loadConnections = useCallback(async () => {
+  // Load the profile and canonical counters from the API.
+  useEffect(() => {
+    let active = true;
+    setProfile(null);
+    getProfileByUsername(username)
+      .then((result) => {
+        if (!active) return;
+        setProfile(result);
+        setCounts({
+          followers: Number(result?.followers) || 0,
+          following: Number(result?.following) || 0,
+        });
+      })
+      .catch((requestError) => {
+        if (active) {
+          setProfile(null);
+          setError(
+            requestError?.response?.data?.message
+              || 'Не удалось загрузить профиль.',
+          );
+        }
+      });
+    return () => { active = false; };
+  }, [username]);
+
+  const loadPeople = useCallback(async () => {
+    if (!profile?.id) return;
+    let active = true;
     setLoading(true);
     setError('');
     try {
-      const result = await getConnections(username, user, { tab, query });
-      if (!result) {
-        setData(null);
-        setPeople([]);
-        return;
-      }
-      setData(result);
-      setPeople(result[tab]);
-      setCounts(result.counts);
+      const request = tab === 'followers'
+        ? followApi.getFollowers
+        : followApi.getFollowing;
+      const result = await request(profile.id, {
+        page: 0,
+        size: 100,
+        username: query.trim(),
+      });
+      if (!active) return;
+
+      const key = tab === 'followers' ? 'follower' : 'following';
+      const nextPeople = (result.items || [])
+        .map((item) => item?.[key])
+        .filter((person) => person?.id != null);
+
+      setPeople(nextPeople);
+      // Search results are filtered; keep the server's full counters in the tabs.
     } catch (requestError) {
+      setPeople([]);
       setError(
         requestError?.response?.data?.message
           || requestError?.response?.data?.error
           || 'Не удалось загрузить список. Попробуйте обновить страницу.',
       );
     } finally {
-      setLoading(false);
+      if (active) setLoading(false);
     }
-  }, [username, user, tab, query]);
+    return () => { active = false; };
+  }, [profile?.id, tab, query]);
 
   useEffect(() => {
-    loadConnections();
-  }, [loadConnections]);
+    let active = true;
+    if (!profile?.id) {
+      setLoading(true);
+      return () => { active = false; };
+    }
+
+    setLoading(true);
+    setError('');
+    const request = tab === 'followers'
+      ? followApi.getFollowers
+      : followApi.getFollowing;
+
+    request(profile.id, { page: 0, size: 100, username: query.trim() })
+      .then((result) => {
+        if (!active) return;
+        const key = tab === 'followers' ? 'follower' : 'following';
+        setPeople((result.items || [])
+          .map((item) => item?.[key])
+          .filter((person) => person?.id != null));
+      })
+      .catch((requestError) => {
+        if (!active) return;
+        setPeople([]);
+        setError(
+          requestError?.response?.data?.message
+            || requestError?.response?.data?.error
+            || 'Не удалось загрузить список. Попробуйте обновить страницу.',
+        );
+      })
+      .finally(() => { if (active) setLoading(false); });
+
+    return () => { active = false; };
+  }, [profile?.id, tab, query]);
+
+  // Check each listed account against the currently authenticated user.
+  useEffect(() => {
+    let active = true;
+    if (!user?.id || !people.length) {
+      setFollowState({});
+      return () => { active = false; };
+    }
+
+    Promise.all(people.map(async (person) => {
+      try {
+        return [String(person.id), await followApi.isFollowing(person.id)];
+      } catch {
+        return [String(person.id), false];
+      }
+    })).then((entries) => {
+      if (active) setFollowState(Object.fromEntries(entries));
+    });
+
+    return () => { active = false; };
+  }, [user?.id, people]);
 
   const changeTab = (next) => {
     setParams({ tab: next });
     setQuery('');
   };
 
-  const handleUnfollow = async (person) => {
-    if (!person?.id || actionId) return;
-    setActionId(person.id);
+  async function toggleFollow(person) {
+    if (!user) {
+      navigate('/login', {
+        state: { from: `/connections/${encodeURIComponent(username)}?tab=${tab}` },
+      });
+      return;
+    }
+    if (!person?.id || String(person.id) === String(user.id) || pending[person.id]) return;
+
+    const id = String(person.id);
+    const wasFollowing = Boolean(followState[id]);
+
+    setPending((current) => ({ ...current, [id]: true }));
+    setError('');
+    // Update immediately; roll back if the API rejects the request.
+    setFollowState((current) => ({ ...current, [id]: !wasFollowing }));
+
     try {
-      await toggleFollow(person.id, true);
-      setPeople((current) => current.filter((item) => item.id !== person.id));
-      setCounts((current) => ({
-        ...current,
-        following: Math.max(0, current.following - 1),
-      }));
+      if (wasFollowing) {
+        await followApi.unfollow(person.id);
+      } else {
+        await followApi.follow(person.id);
+      }
     } catch (requestError) {
+      // The server rejected the mutation: restore the previous button state.
+      setFollowState((current) => ({ ...current, [id]: wasFollowing }));
       setError(
         requestError?.response?.data?.message
           || requestError?.response?.data?.error
-          || 'Не удалось отменить подписку.',
+          || 'Не удалось изменить подписку. Попробуйте ещё раз.',
       );
-    } finally {
-      setActionId(null);
+      setPending((current) => ({ ...current, [id]: false }));
+      return;
     }
-  };
 
-  if (!loading && !data && !error) {
+    // On the owner's own Connections page, following/unfollowing someone
+    // changes the owner's "Подписки" counter immediately.
+    const isOwnConnectionsPage = String(profile?.id) === String(user?.id);
+    if (isOwnConnectionsPage) {
+      setCounts((current) => ({
+        ...current,
+        following: Math.max(0, current.following + (wasFollowing ? -1 : 1)),
+      }));
+    }
+
+    // Reconcile displayed counters with the backend after a successful change.
+    try {
+      const freshCounts = await followApi.getCounts(profile.id);
+      setCounts({
+        followers: Number(freshCounts?.followers) || 0,
+        following: Number(freshCounts?.following) || 0,
+      });
+    } catch {
+      // Keep the optimistic counter if the count endpoint is temporarily unavailable.
+    } finally {
+      setPending((current) => ({ ...current, [id]: false }));
+    }
+  }
+
+  if (!profile && !loading && !error) {
     return (
       <main className={styles.page}>
         <div className={styles.empty}>
@@ -89,17 +219,19 @@ export function ConnectionsPage() {
 
   return (
     <main className={styles.page}>
-      <Link to={`/profile/${username}`} className={styles.back}>← Вернуться в профиль</Link>
+      <Link to={`/profile/${encodeURIComponent(username)}`} className={styles.back}>
+        ← Вернуться в профиль
+      </Link>
       <Card as="section" padding="none" className={styles.panel}>
         <header className={styles.profile}>
           <Avatar
-            src={data?.profile?.avatar}
-            name={data?.profile?.displayName || username}
+            src={getStorageImageUrl(profile?.avatarUrl || profile?.avatarKey || profile?.avatar || '')}
+            name={profile?.displayName || username}
             size="lg"
             className={styles.avatar}
           />
           <div>
-            <h1>{data?.profile?.displayName || username}</h1>
+            <h1>{profile?.displayName || username}</h1>
             <p>@{username}</p>
           </div>
         </header>
@@ -132,30 +264,43 @@ export function ConnectionsPage() {
             <div className={styles.empty}><p>Загружаем список...</p></div>
           ) : (
             <>
-              {people.map((person) => (
-                <article className={styles.person} key={person.id || person.username}>
-                  <Link to={`/profile/${person.username}`} className={styles.personLink}>
-                    <Avatar src={person.avatar} name={person.displayName || person.username} size="md" className={styles.personAvatar} />
-                    <div className={styles.personInfo}>
-                      <strong>{person.displayName}</strong>
-                      <span>@{person.username}</span>
-                      {person.bio && <small>{person.bio}</small>}
-                    </div>
-                  </Link>
-                  {own && tab === 'following' && (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="secondary"
-                      className={styles.following}
-                      disabled={actionId === person.id}
-                      onClick={() => handleUnfollow(person)}
-                    >
-                      {actionId === person.id ? '...' : 'Вы подписаны'}
-                    </Button>
-                  )}
-                </article>
-              ))}
+              {people.map((person) => {
+                const id = String(person.id);
+                const isSelf = String(person.id) === String(user?.id);
+                const following = Boolean(followState[id]);
+
+                return (
+                  <article className={styles.person} key={id}>
+                    <Link to={`/profile/${encodeURIComponent(person.username)}`} className={styles.personLink}>
+                      <Avatar
+                        src={getStorageImageUrl(person.avatarUrl || person.avatarKey || person.avatar || '')}
+                        name={person.displayName || person.username}
+                        size="md"
+                        className={styles.personAvatar}
+                      />
+                      <div className={styles.personInfo}>
+                        <strong>{person.displayName || person.username}</strong>
+                        <span>@{person.username}</span>
+                      </div>
+                    </Link>
+
+                    {user && !isSelf && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant={following ? 'secondary' : 'primary'}
+                        className={following ? styles.following : styles.follow}
+                        loading={Boolean(pending[id])}
+                        disabled={Boolean(pending[id])}
+                        aria-pressed={following}
+                        onClick={() => toggleFollow(person)}
+                      >
+                        {following ? 'Вы подписаны' : 'Подписаться'}
+                      </Button>
+                    )}
+                  </article>
+                );
+              })}
               {!people.length && (
                 <div className={styles.empty}>
                   <span>⌕</span>
