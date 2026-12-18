@@ -3,20 +3,10 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../../../features/auth/model/AuthContext';
 import { getProfileByUsername } from '../../../entities/user/api/userApi';
 import { artApi } from '../../../entities/art/api/artApi';
-import { LikeButton } from '../../../features/like/ui/LikeButton';
 import { followApi } from '../../../entities/follow/api/followApi';
+import { LikeButton } from '../../../features/like/ui/LikeButton';
 import { Avatar, Button, Card } from '../../../shared/ui';
 import styles from './ProfilePage.module.css';
-
-const SAVED_KEY = 'artship_mock_saved_arts';
-
-function readSavedArts() {
-  try {
-    return JSON.parse(localStorage.getItem(SAVED_KEY) || '[]');
-  } catch {
-    return [];
-  }
-}
 
 function formatNumber(value) {
   return new Intl.NumberFormat('ru-RU').format(value || 0);
@@ -33,9 +23,10 @@ export function ProfilePage() {
   const [followError, setFollowError] = useState('');
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('works');
-  const [savedIds] = useState(readSavedArts);
   const [arts, setArts] = useState([]);
+  const [likedArts, setLikedArts] = useState([]);
   const [artsLoading, setArtsLoading] = useState(false);
+  const [likedArtsLoading, setLikedArtsLoading] = useState(false);
 
   const isOwnProfile = Boolean(user && user.username?.toLowerCase() === decodeURIComponent(username).toLowerCase());
 
@@ -160,6 +151,40 @@ export function ProfilePage() {
   }, [profile?.id]);
 
   useEffect(() => {
+    if (!isOwnProfile || !profile?.id) {
+      setLikedArts([]);
+      return undefined;
+    }
+
+    let cancelled = false;
+    setLikedArtsLoading(true);
+    artApi.getLikedByUser(profile.id)
+      .then((items) => { if (!cancelled) setLikedArts(items); })
+      .catch(() => { if (!cancelled) setLikedArts([]); })
+      .finally(() => { if (!cancelled) setLikedArtsLoading(false); });
+
+    return () => { cancelled = true; };
+  }, [profile?.id, isOwnProfile]);
+
+  useEffect(() => {
+    if (!isOwnProfile || !profile?.id) return undefined;
+
+    const handleLikeChange = (event) => {
+      const { artId, liked } = event.detail || {};
+      if (liked === false) {
+        setLikedArts((current) => current.filter((item) => String(item.id) !== String(artId)));
+      } else if (liked === true) {
+        artApi.getLikedByUser(profile.id)
+          .then((items) => setLikedArts(items))
+          .catch(() => {});
+      }
+    };
+
+    window.addEventListener('artship:like-change', handleLikeChange);
+    return () => window.removeEventListener('artship:like-change', handleLikeChange);
+  }, [profile?.id, isOwnProfile]);
+
+  useEffect(() => {
     if (!profile?.id) {
       setFollowCounts({ followers: 0, following: 0 });
       return undefined;
@@ -185,7 +210,8 @@ export function ProfilePage() {
     return () => { cancelled = true; };
   }, [profile?.id, profile?.followers, profile?.following]);
 
-  const visibleArts = activeTab === 'saved' ? [] : arts;
+  const visibleArts = activeTab === 'saved' ? likedArts : arts;
+  const visibleArtsLoading = activeTab === 'saved' ? likedArtsLoading : artsLoading;
 
   if (loading) {
     return <main className={styles.statePage}><div className={styles.loader} /><p>Загружаем профиль…</p></main>;
@@ -264,7 +290,7 @@ export function ProfilePage() {
           {isOwnProfile && <Button type="button" role="tab" variant="tab" aria-selected={activeTab === 'saved'} onClick={() => setActiveTab('saved')}>Сохранённое</Button>}
         </div>
 
-        {artsLoading ? <div className={styles.empty}><h3>Загружаем публикации…</h3></div> : visibleArts.length ? (
+        {visibleArtsLoading ? <div className={styles.empty}><h3>Загружаем {activeTab === 'saved' ? 'понравившиеся работы' : 'публикации'}…</h3></div> : visibleArts.length ? (
           <div className={styles.masonry}>
             {visibleArts.map((art) => (
               <Card
@@ -273,14 +299,14 @@ export function ProfilePage() {
                 className={styles.artCard}
                 key={art.id}
               >
-                <div className={`${styles.artImage} ${styles[art.height || 'medium']}`}>
-                  <Link to={`/art/${encodeURIComponent(art.id)}`} aria-label={`Открыть публикацию: ${art.title}`}>
+                <Link to={`/art/${encodeURIComponent(art.id)}`} className={styles.artCardLink} aria-label={`Открыть публикацию: ${art.title}`}>
+                  <div className={`${styles.artImage} ${styles[art.height || 'medium']}`}>
                     <img src={art.image} alt={art.title} loading="lazy" />
-                  </Link>
-                  <LikeButton artId={art.id} initialCount={art.likes} compact />
-                </div>
+                  </div>
+                </Link>
                 <div className={styles.artInfo}>
                   <h3><Link to={`/art/${encodeURIComponent(art.id)}`}>{art.title}</Link></h3>
+                  <LikeButton artId={art.id} initialCount={art.likes} compact />
                 </div>
               </Card>
             ))}
@@ -288,8 +314,8 @@ export function ProfilePage() {
         ) : (
           <div className={styles.empty}>
             <span className={styles.emptyIcon}>{activeTab === 'saved' ? '♡' : '✳'}</span>
-            <h3>{activeTab === 'saved' ? 'Сохранённое появится позже' : 'Здесь пока тихо'}</h3>
-            <p>{activeTab === 'saved' ? 'Раздел сохранённых публикаций подключим отдельно.' : isOwnProfile ? 'Твои будущие публикации будут отображаться в этой галерее.' : 'У этого автора пока нет опубликованных работ.'}</p>
+            <h3>{activeTab === 'saved' ? 'Пока нет понравившихся работ' : 'Здесь пока тихо'}</h3>
+            <p>{activeTab === 'saved' ? 'Работы, которым ты поставишь лайк, появятся здесь.' : isOwnProfile ? 'Твои будущие публикации будут отображаться в этой галерее.' : 'У этого автора пока нет опубликованных работ.'}</p>
             <Link to="/" className={styles.textLink}>Посмотреть ленту</Link>
           </div>
         )}

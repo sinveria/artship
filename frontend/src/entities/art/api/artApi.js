@@ -66,7 +66,7 @@ function getErrorMessage(error, fallback) {
 export const artApi = {
   async getAll({ page = 0, size = 20 } = {}) {
     const { data } = await api.get('/api/arts', { params: { page, size } });
-    return attachTagsToList(unwrapPage(data).map(normalizeArt));
+    return unwrapPage(data).map(normalizeArt);
   },
 
   async getByAuthor(authorId, { page = 0, size = 100 } = {}) {
@@ -74,13 +74,33 @@ export const artApi = {
     const { data } = await api.get(`/api/arts/author/${encodeURIComponent(authorId)}`, {
       params: { page, size },
     });
-    return attachTagsToList(unwrapPage(data).map(normalizeArt));
+    return unwrapPage(data).map(normalizeArt);
+  },
+
+  // The backend maintains a private collection named 'Понравившиеся' in sync with likes.
+  async getLikedByUser(userId, { page = 0, size = 100 } = {}) {
+    if (!userId) return [];
+
+    const { data: collectionsData } = await api.get(
+      `/api/collections/user/${encodeURIComponent(userId)}`,
+      { params: { page: 0, size: 100 } },
+    );
+    const likedCollection = unwrapPage(collectionsData)
+      .find((collection) => collection?.title === 'Понравившиеся');
+
+    if (!likedCollection?.id) return [];
+
+    const { data: artsData } = await api.get(
+      `/api/collection-arts/collection/${encodeURIComponent(likedCollection.id)}/arts`,
+      { params: { page, size } },
+    );
+    return unwrapPage(artsData).map(normalizeArt).filter(Boolean);
   },
 
   async getById(id) {
     try {
       const { data } = await api.get(`/api/arts/${encodeURIComponent(id)}`);
-      return attachTags(normalizeArt(data));
+      return normalizeArt(data);
     } catch (error) {
       if (error?.response?.status === 404) return null;
       const requestError = new Error(getErrorMessage(error, 'Не удалось загрузить публикацию.'));
@@ -98,9 +118,7 @@ export const artApi = {
         image: payload.imageKey || payload.image,
         isPublicFlag: payload.isPublic !== false,
       });
-      const created = normalizeArt(data);
-      if (payload.tags?.length) await syncArtTags(created.id, payload.tags);
-      return attachTags(created);
+      return normalizeArt(data);
     } catch (error) {
       throw new Error(getErrorMessage(error, 'Не удалось создать публикацию.'));
     }
@@ -114,9 +132,7 @@ export const artApi = {
       if (changes.imageKey !== undefined) body.image = changes.imageKey;
       if (changes.isPublic !== undefined) body.isPublicFlag = changes.isPublic;
       const { data } = await api.put(`/api/arts/${encodeURIComponent(id)}`, body);
-      const updated = normalizeArt(data);
-      if (changes.tags !== undefined) await syncArtTags(updated.id, changes.tags);
-      return attachTags(updated);
+      return normalizeArt(data);
     } catch (error) {
       throw new Error(getErrorMessage(error, 'Не удалось обновить публикацию.'));
     }

@@ -3,7 +3,7 @@ import { useAuth } from '../../auth/model/AuthContext';
 import { addLike, getIsLiked, getLikeCount, removeLike } from '../api/likeApi';
 import styles from './LikeButton.module.css';
 
-export function LikeButton({ artId, initialCount = 0, compact = false, className = '' }) {
+export function LikeButton({ artId, initialCount = 0, compact = false }) {
   const { user, isAuthenticated } = useAuth();
   const [count, setCount] = useState(Number(initialCount) || 0);
   const [liked, setLiked] = useState(false);
@@ -24,10 +24,20 @@ export function LikeButton({ artId, initialCount = 0, compact = false, className
         setLiked(nextLiked);
       })
       .catch(() => {
-        // Keep the server-provided initial count if a secondary status request fails.
+        // Keep the server-provided initial count if the API is temporarily unavailable.
       });
 
-    return () => { active = false; };
+    const handleLikeChange = (event) => {
+      if (String(event.detail?.artId) !== String(artId)) return;
+      if (Number.isFinite(event.detail?.count)) setCount(event.detail.count);
+      if (typeof event.detail?.liked === 'boolean') setLiked(event.detail.liked);
+    };
+    window.addEventListener('artship:like-change', handleLikeChange);
+
+    return () => {
+      active = false;
+      window.removeEventListener('artship:like-change', handleLikeChange);
+    };
   }, [artId, user?.id, isAuthenticated]);
 
   const toggle = useCallback(async (event) => {
@@ -49,6 +59,25 @@ export function LikeButton({ artId, initialCount = 0, compact = false, className
     try {
       if (previousLiked) await removeLike(user.id, artId);
       else await addLike(user.id, artId);
+
+      const nextLiked = !previousLiked;
+      const optimisticCount = Math.max(0, previousCount + (nextLiked ? 1 : -1));
+      setLiked(nextLiked);
+      setCount(optimisticCount);
+      window.dispatchEvent(new CustomEvent('artship:like-change', {
+        detail: { artId: String(artId), count: optimisticCount, liked: nextLiked },
+      }));
+
+      // Reconcile with the canonical server count without undoing a successful like
+      // if this follow-up count request happens to fail.
+      getLikeCount(artId)
+        .then((confirmedCount) => {
+          setCount(confirmedCount);
+          window.dispatchEvent(new CustomEvent('artship:like-change', {
+            detail: { artId: String(artId), count: confirmedCount, liked: nextLiked },
+          }));
+        })
+        .catch(() => {});
     } catch (requestError) {
       setLiked(previousLiked);
       setCount(previousCount);
@@ -59,7 +88,7 @@ export function LikeButton({ artId, initialCount = 0, compact = false, className
   }, [artId, count, isAuthenticated, liked, loading, user?.id]);
 
   return (
-    <span className={`${styles.wrapper} ${compact ? styles.compact : ''} ${className}`}>
+    <span className={`${styles.wrapper} ${compact ? styles.compact : ''}`}>
       <button
         type="button"
         className={`${styles.button} ${liked ? styles.liked : ''}`}

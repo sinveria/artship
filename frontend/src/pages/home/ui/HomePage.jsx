@@ -2,15 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { artApi } from '../../../entities/art/api/artApi';
 import { LikeButton } from '../../../features/like/ui/LikeButton';
-import { mockArts } from '../model/mockArts';
 import styles from './HomePage.module.css';
-
-const SAVED_KEY = 'artship_mock_saved_arts';
-
-function readSavedIds() {
-  try { return JSON.parse(localStorage.getItem(SAVED_KEY) || '[]'); }
-  catch { return []; }
-}
 
 function getLocalArtHeight(art) {
   if (art.height) return art.height;
@@ -29,7 +21,6 @@ function normalizeLocalArt(art) {
 }
 
 export function HomePage() {
-  const [savedIds, setSavedIds] = useState(readSavedIds);
   const [localArts, setLocalArts] = useState([]);
   const [searchParams] = useSearchParams();
   const query = (searchParams.get('q') || '').toLowerCase();
@@ -48,8 +39,7 @@ export function HomePage() {
 
   const arts = useMemo(() => {
     const publicLocalArts = localArts.filter((art) => art.isPublic !== false);
-    const combined = [...publicLocalArts, ...mockArts];
-    return combined
+    return publicLocalArts
       .filter((art) => {
         const searchable = `${art.title || ''} ${art.author || ''} ${art.description || ''} ${(art.tags || []).join(' ')}`.toLowerCase();
         return !query || searchable.includes(query);
@@ -60,14 +50,6 @@ export function HomePage() {
         return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
       });
   }, [localArts, query]);
-
-  function toggleSave(id) {
-    setSavedIds((current) => {
-      const next = current.includes(id) ? current.filter((item) => item !== id) : [...current, id];
-      localStorage.setItem(SAVED_KEY, JSON.stringify(next));
-      return next;
-    });
-  }
 
   return (
     <main className={styles.page}>
@@ -96,14 +78,9 @@ export function HomePage() {
                   <Link className={styles.artLink} to={`/art/${encodeURIComponent(art.id)}`} aria-label={`Открыть публикацию «${art.title}»`}>
                     <img src={art.image} alt={art.title} loading="lazy" />
                   </Link>
-                  {art.isLocalPublication && (
+                  <div className={styles.saveButton} aria-label="Поставить лайк">
                     <LikeButton artId={art.id} initialCount={art.likes} compact />
-                  )}
-                  <button type="button" onClick={() => toggleSave(art.id)}
-                    className={`${styles.saveButton} ${savedIds.includes(art.id) ? styles.saved : ''}`}
-                    aria-label={savedIds.includes(art.id) ? 'Убрать из сохранённого' : 'Сохранить работу'}>
-                    {savedIds.includes(art.id) ? '♥' : '♡'}
-                  </button>
+                  </div>
                 </div>
                 <div className={styles.cardInfo}>
                   <div className={styles.cardTitleRow}><h3><Link to={`/art/${encodeURIComponent(art.id)}`}>{art.title}</Link></h3></div>
@@ -115,7 +92,6 @@ export function HomePage() {
         ) : (
           <div className={styles.empty}><span>⌕</span><h3>Ничего не найдено</h3><p>Попробуй изменить поисковый запрос.</p></div>
         )}
-        <p className={styles.mockNotice}>Лента объединяет демонстрационные работы и твои публикации, сохранённые в этом браузере.</p>
       </section>
     </main>
   );

@@ -8,18 +8,9 @@ import { useAuth } from '../../../features/auth/model/AuthContext';
 import { Avatar, Button, Card, Input, Modal, Textarea } from '../../../shared/ui';
 import styles from './ArtPage.module.css';
 
-const SAVED_KEY = 'artship_mock_saved_arts';
 const MAX_FILE_SIZE = 12 * 1024 * 1024;
 const MAX_IMAGE_EDGE = 1800;
 
-function readSavedIds() {
-  try {
-    const value = JSON.parse(localStorage.getItem(SAVED_KEY) || '[]');
-    return Array.isArray(value) ? value : [];
-  } catch {
-    return [];
-  }
-}
 
 function formatDate(value) {
   if (!value) return '';
@@ -61,7 +52,6 @@ export function ArtPage() {
   const imageInput = useRef(null);
   const [art, setArt] = useState(null);
   const [authorProfile, setAuthorProfile] = useState(null);
-  const [savedIds, setSavedIds] = useState(readSavedIds);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -192,11 +182,6 @@ export function ArtPage() {
     setError('');
     try {
       await artApi.remove(art.id);
-      setSavedIds((current) => {
-        const next = current.filter((id) => String(id) !== String(art.id));
-        localStorage.setItem(SAVED_KEY, JSON.stringify(next));
-        return next;
-      });
       navigate(`/profile/${encodeURIComponent(user.username)}`, { replace: true, state: { notice: 'Публикация удалена.' } });
     } catch (err) {
       setError(err.message || 'Не удалось удалить публикацию.');
@@ -204,15 +189,6 @@ export function ArtPage() {
     }
   }
 
-  function toggleSave() {
-    if (!art) return;
-    setSavedIds((current) => {
-      const exists = current.some((id) => String(id) === String(art.id));
-      const next = exists ? current.filter((id) => String(id) !== String(art.id)) : [...current, art.id];
-      localStorage.setItem(SAVED_KEY, JSON.stringify(next));
-      return next;
-    });
-  }
 
   if (loading) {
     return <main className={styles.statePage}><div className={styles.loader} /><p>Загружаем публикацию…</p></main>;
@@ -240,7 +216,6 @@ export function ArtPage() {
     );
   }
 
-  const isSaved = savedIds.some((id) => String(id) === String(art.id));
 
   return (
     <main className={styles.page}>
@@ -295,10 +270,10 @@ export function ArtPage() {
               </div>
 
               <div className={styles.footer}>
-                <div className={styles.engagement}><LikeButton artId={art.id} initialCount={art.likes} /><span>отметок нравится</span></div>
-                <Button type="button" variant="secondary" className={`${styles.saveButton} ${isSaved ? styles.saved : ''}`} onClick={toggleSave}>
-                  <span>{isSaved ? '♥' : '♡'}</span>{isSaved ? 'Сохранено' : 'Сохранить'}
-                </Button>
+                <div className={styles.engagement}>
+                  <LikeButton artId={art.id} initialCount={art.likes} />
+                  <span>отметок нравится · лайк добавляет работу в «Сохранённое»</span>
+                </div>
               </div>
               <div className={styles.authorNote}>Работа опубликована на ArtShip.</div>
             </>
