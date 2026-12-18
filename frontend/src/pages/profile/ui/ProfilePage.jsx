@@ -2,9 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../../../features/auth/model/AuthContext';
 import { getProfileByUsername } from '../../../entities/user/api/userApi';
-import { mockArts } from '../../../shared/mocks/mockArts';
 import { artApi } from '../../../entities/art/api/artApi';
-import { getSocialLinks } from '../../../entities/user/api/socialLinksApi';
+import { followApi } from '../../../entities/follow/api/followApi';
 import { Avatar, Button, Card } from '../../../shared/ui';
 import styles from './ProfilePage.module.css';
 
@@ -27,16 +26,15 @@ export function ProfilePage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [profile, setProfile] = useState(null);
+  const [followCounts, setFollowCounts] = useState({ followers: 0, following: 0 });
+  const [isFollowing, setIsFollowing] = useState(false);
+  const [followLoading, setFollowLoading] = useState(false);
+  const [followError, setFollowError] = useState('');
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('works');
   const [savedIds] = useState(readSavedArts);
-  const [localArts, setLocalArts] = useState([]);
-  const [profileSocialLinks, setProfileSocialLinks] = useState([]);
-
-  useEffect(() => {
-    if (!profile?.isCurrentUser) return;
-    artApi.getByAuthor(profile.username).then(setLocalArts).catch(() => setLocalArts([]));
-  }, [profile]);
+  const [arts, setArts] = useState([]);
+  const [artsLoading, setArtsLoading] = useState(false);
 
   const isOwnProfile = Boolean(user && user.username?.toLowerCase() === decodeURIComponent(username).toLowerCase());
 
@@ -50,7 +48,6 @@ export function ProfilePage() {
         username: user.username,
         displayName: user.displayName || user.username,
         bio: user.bio || 'Пока здесь нет описания. Расскажи о себе и своём творчестве.',
-        isPublic: user.isPublic ?? true,
         location: user.location || '',
         website: user.website || '',
         avatar: user.avatar || '',
@@ -80,29 +77,114 @@ export function ProfilePage() {
   }, [username, user, isOwnProfile]);
 
   useEffect(() => {
+    let cancelled = false;
+    if (!user?.id || !profile?.id || isOwnProfile) {
+      setIsFollowing(false);
+      return () => { cancelled = true; };
+    }
+
+    followApi.isFollowing(profile.id)
+      .then((value) => {
+        if (!cancelled) setIsFollowing(value);
+      })
+      .catch(() => {
+        if (!cancelled) setIsFollowing(false);
+      });
+
+    return () => { cancelled = true; };
+  }, [user?.id, profile?.id, isOwnProfile]);
+
+  async function toggleFollow() {
+    if (!user) {
+      navigate('/login', {
+        state: { from: `/profile/${encodeURIComponent(username)}` },
+      });
+      return;
+    }
+    if (!profile?.id || followLoading) return;
+
+    setFollowLoading(true);
+    setFollowError('');
+    const wasFollowing = isFollowing;
+
+    // Optimistic update keeps the button and follower count responsive.
+    setIsFollowing(!wasFollowing);
+    setFollowCounts((current) => ({
+      ...current,
+      followers: Math.max(0, current.followers + (wasFollowing ? -1 : 1)),
+    }));
+
+    try {
+      if (wasFollowing) {
+        await followApi.unfollow(profile.id);
+      } else {
+        await followApi.follow(profile.id);
+      }
+
+      // Reconcile with the server's canonical counters after the mutation.
+      const counts = await followApi.getCounts(profile.id);
+      setFollowCounts({
+        followers: Number(counts?.followers) || 0,
+        following: Number(counts?.following) || 0,
+      });
+    } catch (error) {
+      setIsFollowing(wasFollowing);
+      setFollowCounts((current) => ({
+        ...current,
+        followers: Math.max(0, current.followers + (wasFollowing ? 1 : -1)),
+      }));
+      setFollowError(
+        error?.response?.data?.message
+          || error?.response?.data?.error
+          || error?.message
+          || 'Не удалось изменить подписку. Попробуйте ещё раз.',
+      );
+    } finally {
+      setFollowLoading(false);
+    }
+  }
+
+  useEffect(() => {
     if (!profile?.id) {
-      setProfileSocialLinks([]);
+      setArts([]);
       return undefined;
     }
-    let active = true;
-    getSocialLinks(profile.id, { onlyVisible: true })
-      .then((items) => { if (active) setProfileSocialLinks(items); })
-      .catch(() => { if (active) setProfileSocialLinks([]); });
-    return () => { active = false; };
+    let cancelled = false;
+    setArtsLoading(true);
+    artApi.getByAuthor(profile.id)
+      .then((items) => { if (!cancelled) setArts(items); })
+      .catch(() => { if (!cancelled) setArts([]); })
+      .finally(() => { if (!cancelled) setArtsLoading(false); });
+    return () => { cancelled = true; };
   }, [profile?.id]);
 
-  const arts = useMemo(() => {
-    if (!profile) return [];
-    if (profile.isCurrentUser) {
-      const existing = mockArts.filter((art) => art.author.toLowerCase() === profile.username.toLowerCase());
-      return [...localArts, ...existing];
+  useEffect(() => {
+    if (!profile?.id) {
+      setFollowCounts({ followers: 0, following: 0 });
+      return undefined;
     }
-    return mockArts.filter((art) => profile.artIds?.includes(art.id));
-  }, [profile, localArts]);
 
-  const visibleArts = activeTab === 'saved'
-    ? mockArts.filter((art) => savedIds.includes(art.id))
-    : arts;
+    let cancelled = false;
+    followApi.getCounts(profile.id)
+      .then((counts) => {
+        if (cancelled) return;
+        setFollowCounts({
+          followers: Number(counts?.followers) || 0,
+          following: Number(counts?.following) || 0,
+        });
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setFollowCounts({
+          followers: Number(profile.followers) || 0,
+          following: Number(profile.following) || 0,
+        });
+      });
+
+    return () => { cancelled = true; };
+  }, [profile?.id, profile?.followers, profile?.following]);
+
+  const visibleArts = activeTab === 'saved' ? [] : arts;
 
   if (loading) {
     return <main className={styles.statePage}><div className={styles.loader} /><p>Загружаем профиль…</p></main>;
@@ -124,7 +206,8 @@ export function ProfilePage() {
   return (
     <main className={styles.page}>
       <Card as="section" padding="none" className={styles.profileCard}>
-        <div className={styles.cover} aria-hidden="true">
+        <div className={styles.cover}>
+          {profile.cover && <img src={profile.cover} alt="" />}
           <div className={styles.coverTint} />
         </div>
         <div className={styles.profileMain}>
@@ -132,11 +215,19 @@ export function ProfilePage() {
           <div className={styles.profileActions}>
             {isOwnProfile && <Button onClick={() => navigate('/create')}>＋ Создать публикацию</Button>}
             {isOwnProfile
-              ? <Button variant="secondary" onClick={() => navigate('/settings')}>Редактировать профиль</Button>
-              : <Button onClick={(event) => {
-                  event.currentTarget.textContent = event.currentTarget.textContent === 'Подписаться' ? 'Вы подписаны' : 'Подписаться';
-                }}>Подписаться</Button>}
+              ? <Button variant="secondary" onClick={() => navigate('/profile-setup')}>Редактировать профиль</Button>
+              : <Button
+                  type="button"
+                  variant={isFollowing ? 'secondary' : 'primary'}
+                  loading={followLoading}
+                  disabled={followLoading || !profile.id}
+                  aria-pressed={isFollowing}
+                  onClick={toggleFollow}
+                >
+                  {isFollowing ? 'Вы подписаны' : 'Подписаться'}
+                </Button>}
           </div>
+          {followError && !isOwnProfile && <p role="alert" className={styles.followError}>{followError}</p>}
           <div className={styles.identity}>
             <p className={styles.handle}>@{profile.username}</p>
             <h1>{profile.displayName || profile.username}</h1>
@@ -146,20 +237,18 @@ export function ProfilePage() {
               {profile.website && <a href={/^https?:\/\//i.test(profile.website) ? profile.website : `https://${profile.website}`} target="_blank" rel="noreferrer"><span aria-hidden="true">↗</span>{profile.website.replace(/^https?:\/\//i, '')}</a>}
               {profile.joinedAt && <span><span aria-hidden="true">◷</span>На ArtShip с {new Date(profile.joinedAt).toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' })}</span>}
             </div>
-            {profileSocialLinks.length > 0 && (
+            {profile.socialLinks && Object.entries(profile.socialLinks).filter(([, value]) => value).length > 0 && (
               <div className={styles.socialLinks}>
-                {profileSocialLinks.map((item) => (
-                  <a key={item.id || item.platform} href={/^https?:\/\//i.test(item.url) ? item.url : `https://${item.url}`} target="_blank" rel="noreferrer">
-                    {item.platform.charAt(0) + item.platform.slice(1).toLowerCase()} <span aria-hidden="true">↗</span>
-                  </a>
+                {Object.entries(profile.socialLinks).filter(([, value]) => value).map(([network, url]) => (
+                  <a key={network} href={url} target="_blank" rel="noreferrer">{network.charAt(0).toUpperCase() + network.slice(1)} <span aria-hidden="true">↗</span></a>
                 ))}
               </div>
             )}
           </div>
           <div className={styles.stats}>
             <div><strong>{formatNumber(arts.length)}</strong><span>публикаций</span></div>
-            <Link to={`/profile/${profile.username}/connections?tab=followers`}><strong>{formatNumber(profile.followers)}</strong><span>подписчиков</span></Link>
-            <Link to={`/profile/${profile.username}/connections?tab=following`}><strong>{formatNumber(profile.following)}</strong><span>подписок</span></Link>
+            <Link to={`/profile/${profile.username}/connections?tab=followers`}><strong>{formatNumber(followCounts.followers)}</strong><span>подписчиков</span></Link>
+            <Link to={`/profile/${profile.username}/connections?tab=following`}><strong>{formatNumber(followCounts.following)}</strong><span>подписок</span></Link>
           </div>
         </div>
       </Card>
@@ -174,7 +263,7 @@ export function ProfilePage() {
           {isOwnProfile && <Button type="button" role="tab" variant="tab" aria-selected={activeTab === 'saved'} onClick={() => setActiveTab('saved')}>Сохранённое</Button>}
         </div>
 
-        {visibleArts.length ? (
+        {artsLoading ? <div className={styles.empty}><h3>Загружаем публикации…</h3></div> : visibleArts.length ? (
           <div className={styles.masonry}>
             {visibleArts.map((art) => (
               <Card
@@ -188,10 +277,7 @@ export function ProfilePage() {
               >
                 <div className={`${styles.artImage} ${styles[art.height || 'medium']}`}>
                   <img src={art.image} alt={art.title} loading="lazy" />
-                  <span className={styles.likeBadge} aria-label={`${formatNumber(art.likes)} отметок нравится`}>
-                    <span aria-hidden="true">♡</span>
-                    {formatNumber(art.likes)}
-                  </span>
+                  <span className={styles.likeBadge} aria-label="Открыть публикацию">♡</span>
                 </div>
                 <div className={styles.artInfo}>
                   <h3>{art.title}</h3>
@@ -202,8 +288,8 @@ export function ProfilePage() {
         ) : (
           <div className={styles.empty}>
             <span className={styles.emptyIcon}>{activeTab === 'saved' ? '♡' : '✳'}</span>
-            <h3>{activeTab === 'saved' ? 'Пока ничего не сохранено' : 'Здесь пока тихо'}</h3>
-            <p>{activeTab === 'saved' ? 'Сохраняй понравившиеся работы из ленты — они появятся здесь.' : isOwnProfile ? 'Твои будущие публикации будут отображаться в этой галерее.' : 'У этого автора пока нет опубликованных работ.'}</p>
+            <h3>{activeTab === 'saved' ? 'Сохранённое появится позже' : 'Здесь пока тихо'}</h3>
+            <p>{activeTab === 'saved' ? 'Раздел сохранённых публикаций подключим отдельно.' : isOwnProfile ? 'Твои будущие публикации будут отображаться в этой галерее.' : 'У этого автора пока нет опубликованных работ.'}</p>
             <Link to="/" className={styles.textLink}>Посмотреть ленту</Link>
           </div>
         )}
