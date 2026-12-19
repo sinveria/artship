@@ -37,7 +37,6 @@ export function ProfilePage() {
   const [collections, setCollections] = useState([]);
   const [collectionsLoading, setCollectionsLoading] = useState(false);
   const [collectionFormOpen, setCollectionFormOpen] = useState(false);
-  const [editingCollection, setEditingCollection] = useState(null);
 
   const isOwnProfile = Boolean(user && user.username?.toLowerCase() === decodeURIComponent(username).toLowerCase());
 
@@ -327,8 +326,8 @@ export function ProfilePage() {
 
         {activeTab === 'collections' ? (
           <div className={styles.collectionsPanel}>
-            <div className={styles.collectionsHeading}><div><h3>Мои коллекции</h3><p>Собирай работы по темам и настроению.</p></div>{isOwnProfile && <Button onClick={() => { setEditingCollection(null); setCollectionFormOpen(true); }}>＋ Создать коллекцию</Button>}</div>
-            {collectionsLoading ? <div className={styles.empty}><h3>Загружаем коллекции…</h3></div> : <CollectionGrid collections={collections} isOwner={isOwnProfile} onEdit={(item) => { setEditingCollection(item); setCollectionFormOpen(true); }} onDelete={async (item) => { if (!window.confirm(`Удалить коллекцию «${item.title}»?`)) return; try { await collectionApi.remove(item.id); setCollections((current) => current.filter((entry) => entry.id !== item.id)); } catch { window.alert('Не удалось удалить коллекцию.'); } }} emptyTitle={isOwnProfile ? 'Создай первую коллекцию' : 'Публичных коллекций пока нет'} emptyText={isOwnProfile ? 'Добавляй в неё работы, которые хочешь сохранить вместе.' : 'У этого автора пока нет публичных коллекций.'} />}
+            <div className={styles.collectionsHeading}><div><h3>Мои коллекции</h3><p>Собирай работы по темам и настроению.</p></div>{isOwnProfile && <Button onClick={() => setCollectionFormOpen(true)}>＋ Создать коллекцию</Button>}</div>
+            {collectionsLoading ? <div className={styles.empty}><h3>Загружаем коллекции…</h3></div> : <CollectionGrid collections={collections} isOwner={isOwnProfile} emptyTitle={isOwnProfile ? 'Создай первую коллекцию' : 'Публичных коллекций пока нет'} emptyText={isOwnProfile ? 'Добавляй в неё работы, которые хочешь сохранить вместе.' : 'У этого автора пока нет публичных коллекций.'} />}
           </div>
         ) : visibleArtsLoading ? <div className={styles.empty}><h3>Загружаем {activeTab === 'saved' ? 'понравившиеся работы' : 'публикации'}…</h3></div> : visibleArts.length ? (
           <div className={styles.masonry}>
@@ -361,8 +360,7 @@ export function ProfilePage() {
           </div>
         )}
       </section>
-      <CollectionFormModal open={collectionFormOpen} collection={editingCollection} onClose={() => setCollectionFormOpen(false)} onSaved={(saved) => setCollections((current) => editingCollection ? current.map((item) => item.id === saved.id ? saved : item) : [saved, ...current])} />
-
+      <CollectionFormModal open={collectionFormOpen} onClose={() => setCollectionFormOpen(false)} onSaved={(saved) => setCollections((current) => [saved, ...current])} />
     </main>
   );
 }

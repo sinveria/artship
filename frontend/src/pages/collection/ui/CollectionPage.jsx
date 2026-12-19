@@ -58,7 +58,7 @@ export function CollectionPage() {
     if (!window.confirm(`Удалить коллекцию «${collection.title}»?`)) return;
     try {
       await collectionApi.remove(collection.id);
-      navigate(`/profile/${encodeURIComponent(collection.username || user?.username || '')}`);
+      navigate(`/profile/${encodeURIComponent(collection.username || user?.username || '')}?tab=collections`);
     } catch (requestError) {
       setError(requestError?.response?.data?.message || 'Не удалось удалить коллекцию.');
     }
@@ -68,7 +68,7 @@ export function CollectionPage() {
   if (!collection) return <main className={styles.state}><h1>{error || 'Коллекция недоступна'}</h1><Button as={Link} to="/">Вернуться в ленту</Button></main>;
 
   return <main className={styles.page}>
-    <Link to={`/profile/${encodeURIComponent(collection.username)}`} className={styles.back}>← Профиль @{collection.username}</Link>
+    <Link to={`/profile/${encodeURIComponent(collection.username)}?tab=collections`} className={styles.back}>← Назад к коллекциям</Link>
     <Card padding="none" className={styles.hero}>
       <div className={styles.cover}>{collection.coverImage ? <img src={collection.coverImage} alt="" /> : <span>▧</span>}</div>
       <div className={styles.details}>
@@ -76,7 +76,7 @@ export function CollectionPage() {
         <h1>{collection.title}</h1>
         {collection.description && <p>{collection.description}</p>}
         <div className={styles.meta}><span>{arts.length} {arts.length === 1 ? 'работа' : 'работ'}</span><span>Автор: @{collection.username}</span></div>
-        {isOwner && <div className={styles.ownerActions}><Button variant="secondary" size="sm" onClick={() => navigate(`/profile/${encodeURIComponent(collection.username)}`, { state: { openCollections: true } })}>К коллекциям</Button><Button variant="danger" size="sm" onClick={deleteCollection}>Удалить коллекцию</Button></div>}
+        {isOwner && collection.title !== 'Понравившиеся' && <div className={styles.ownerActions}><Button variant="secondary" size="sm" onClick={() => setEditOpen(true)}>Изменить коллекцию</Button><Button variant="danger" size="sm" onClick={deleteCollection}>Удалить коллекцию</Button></div>}
       </div>
     </Card>
     {error && <p className={styles.error} role="alert">{error}</p>}
