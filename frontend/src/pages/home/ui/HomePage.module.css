@@ -32,9 +32,6 @@
   .feedSection { padding-top: 32px; }
   .feedHeading h2 { font-size: 23px; }
   .masonry { columns: 2 135px; column-gap: 12px; }
-  .imageWrap.tall { height: 240px; }
-  .imageWrap.medium { height: 190px; }
-  .imageWrap.short { height: 150px; }
 }
 @media (max-width: 390px) { .masonry { columns: 2 120px; } .intro { padding-inline: 20px; } }
 
@@ -88,9 +85,6 @@
   .page { width: min(100% - 28px, 1360px); padding-top: 22px; }
   .feedHeading h2 { font-size: 23px; }
   .masonry { columns: 2 135px; column-gap: 12px; }
-  .imageWrap.tall { height: 240px; }
-  .imageWrap.medium { height: 190px; }
-  .imageWrap.short { height: 150px; }
 }
 @media (max-width: 390px) { .masonry { columns: 2 120px; } }
 
@@ -119,4 +113,60 @@
 .interests button:hover {
   border-color: #b8d7e8;
   background: #eaf5fb;
+}
+/* Masonry feed */
+.masonry {
+  columns: 300px;
+  column-gap: 22px;
+  width: 100%;
+}
+
+.artCard {
+  display: inline-block;
+  width: 100%;
+  margin: 0 0 22px;
+  box-sizing: border-box;
+  break-inside: avoid;
+
+  padding: 12px;
+  overflow: hidden;
+  border: 1px solid #e8eef2;
+  border-radius: 26px;
+  background: #fff;
+  box-shadow: 0 12px 36px #23465f0a;
+}
+
+.imageWrap {
+  width: 100%;
+  height: auto;
+  overflow: hidden;
+  border-radius: 17px;
+  background: #edf2f4;
+}
+
+.imageWrap.tall,
+.imageWrap.medium,
+.imageWrap.short {
+  height: auto;
+}
+
+.imageWrap img {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+
+.artLink {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.cardInfo {
+  padding: 10px 2px 2px;
+}
+
+.artCard:hover .imageWrap img {
+  transform: none;
 }

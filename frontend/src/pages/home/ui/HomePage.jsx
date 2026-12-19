@@ -251,7 +251,6 @@ export function HomePage() {
         <div className={styles.feedStatus} aria-live="polite">
           {loading && <span>Обновляем ленту…</span>}
           {!loading && error && <span className={styles.error}>{error}</span>}
-          {!loading && !error && <span>{arts.length} {arts.length === 1 ? 'работа' : 'работ'}</span>}
         </div>
 
         <div className={styles.feedContent} aria-busy={loading}>

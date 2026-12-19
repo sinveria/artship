@@ -18,6 +18,12 @@ export function CollectionPage() {
   const [editOpen, setEditOpen] = useState(false);
   const [removing, setRemoving] = useState(false);
   const isOwner = Boolean(user?.id && collection?.userId && String(user.id) === String(collection.userId));
+  const sortedArts = [...arts].sort((a, b) => {
+    const dateA = a.addedAt ? new Date(a.addedAt).getTime() : 0;
+    const dateB = b.addedAt ? new Date(b.addedAt).getTime() : 0;
+
+    return dateB - dateA;
+  });
 
   useEffect(() => {
     let cancelled = false;
@@ -80,10 +86,24 @@ export function CollectionPage() {
       </div>
     </Card>
     {error && <p className={styles.error} role="alert">{error}</p>}
-    {arts.length ? <div className={styles.gallery}>{arts.map((art) => <Card key={art.id} padding="none" className={styles.artCard}>
-      <Link to={`/art/${art.id}`} className={styles.artLink}><img src={art.image} alt={art.title} loading="lazy" /><span>{art.title}</span></Link>
-      {isOwner && <button type="button" className={styles.removeArt} onClick={() => setRemoveTarget(art)}>Убрать из коллекции</button>}
-    </Card>)}</div> : <div className={styles.empty}><span>▧</span><h2>В коллекции пока нет работ</h2><p>{isOwner ? 'Добавляй понравившиеся публикации со страницы арта.' : 'Автор пока не добавил сюда публикации.'}</p></div>}
+    {arts.length ? <div className={styles.gallery}>{sortedArts.map((art) => 
+      <Card key={art.id} padding="none" className={styles.artCard}>
+        <Link to={`/art/${art.id}`} className={styles.artLink}>
+          <img src={art.image} alt={art.title} loading="lazy" />
+          <span>{art.title}</span>
+        </Link>
+
+        {isOwner && (
+          <button
+            type="button"
+            className={styles.removeArt}
+            onClick={() => setRemoveTarget(art)}
+          >
+            Убрать из коллекции
+          </button>
+        )}
+      </Card>
+    )}</div> : <div className={styles.empty}><span>▧</span><h2>В коллекции пока нет работ</h2><p>{isOwner ? 'Добавляй понравившиеся публикации со страницы арта.' : 'Автор пока не добавил сюда публикации.'}</p></div>}
     <CollectionFormModal
       open={editOpen}
       collection={collection}
