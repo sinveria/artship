@@ -1,0 +1,90 @@
+import { useEffect, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { collectionApi } from '../../../entities/collection/api/collectionApi';
+import { useAuth } from '../../../features/auth/model/AuthContext';
+import { Button, Card, Modal } from '../../../shared/ui';
+import styles from './CollectionPage.module.css';
+
+export function CollectionPage() {
+  const { collectionId } = useParams();
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const [collection, setCollection] = useState(null);
+  const [arts, setArts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [removeTarget, setRemoveTarget] = useState(null);
+  const [removing, setRemoving] = useState(false);
+  const isOwner = Boolean(user?.id && collection?.userId && String(user.id) === String(collection.userId));
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setError('');
+    Promise.all([collectionApi.getById(collectionId), collectionApi.getArts(collectionId)])
+      .then(([details, items]) => {
+        if (cancelled) return;
+        setCollection(details);
+        setArts(items);
+      })
+      .catch((requestError) => {
+        if (!cancelled) {
+          setCollection(null);
+          setArts([]);
+          const status = requestError?.response?.status;
+          setError(status === 403 ? 'Эта коллекция приватная.' : status === 404 ? 'Коллекция не найдена.' : 'Не удалось загрузить коллекцию.');
+        }
+      })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [collectionId]);
+
+  async function removeArt() {
+    if (!removeTarget) return;
+    setRemoving(true);
+    try {
+      await collectionApi.removeArt(collection.id, removeTarget.id);
+      setArts((items) => items.filter((item) => String(item.id) !== String(removeTarget.id)));
+      setCollection((current) => ({ ...current, artCount: Math.max(0, current.artCount - 1) }));
+      setRemoveTarget(null);
+    } catch (requestError) {
+      setError(requestError?.response?.data?.message || 'Не удалось удалить работу из коллекции.');
+    } finally { setRemoving(false); }
+  }
+
+  async function deleteCollection() {
+    if (!window.confirm(`Удалить коллекцию «${collection.title}»?`)) return;
+    try {
+      await collectionApi.remove(collection.id);
+      navigate(`/profile/${encodeURIComponent(collection.username || user?.username || '')}`);
+    } catch (requestError) {
+      setError(requestError?.response?.data?.message || 'Не удалось удалить коллекцию.');
+    }
+  }
+
+  if (loading) return <main className={styles.state}><p>Загружаем коллекцию…</p></main>;
+  if (!collection) return <main className={styles.state}><h1>{error || 'Коллекция недоступна'}</h1><Button as={Link} to="/">Вернуться в ленту</Button></main>;
+
+  return <main className={styles.page}>
+    <Link to={`/profile/${encodeURIComponent(collection.username)}`} className={styles.back}>← Профиль @{collection.username}</Link>
+    <Card padding="none" className={styles.hero}>
+      <div className={styles.cover}>{collection.coverImage ? <img src={collection.coverImage} alt="" /> : <span>▧</span>}</div>
+      <div className={styles.details}>
+        <span className={styles.eyebrow}>КОЛЛЕКЦИЯ · {collection.isPublic ? 'ПУБЛИЧНАЯ' : 'ПРИВАТНАЯ'}</span>
+        <h1>{collection.title}</h1>
+        {collection.description && <p>{collection.description}</p>}
+        <div className={styles.meta}><span>{arts.length} {arts.length === 1 ? 'работа' : 'работ'}</span><span>Автор: @{collection.username}</span></div>
+        {isOwner && <div className={styles.ownerActions}><Button variant="secondary" size="sm" onClick={() => navigate(`/profile/${encodeURIComponent(collection.username)}`, { state: { openCollections: true } })}>К коллекциям</Button><Button variant="danger" size="sm" onClick={deleteCollection}>Удалить коллекцию</Button></div>}
+      </div>
+    </Card>
+    {error && <p className={styles.error} role="alert">{error}</p>}
+    {arts.length ? <div className={styles.gallery}>{arts.map((art) => <Card key={art.id} padding="none" className={styles.artCard}>
+      <Link to={`/art/${art.id}`} className={styles.artLink}><img src={art.image} alt={art.title} loading="lazy" /><span>{art.title}</span></Link>
+      {isOwner && <button type="button" className={styles.removeArt} onClick={() => setRemoveTarget(art)}>Убрать из коллекции</button>}
+    </Card>)}</div> : <div className={styles.empty}><span>▧</span><h2>В коллекции пока нет работ</h2><p>{isOwner ? 'Добавляй понравившиеся публикации со страницы арта.' : 'Автор пока не добавил сюда публикации.'}</p></div>}
+    <Modal open={Boolean(removeTarget)} onClose={() => !removing && setRemoveTarget(null)} className={styles.confirm} ariaLabelledBy="remove-collection-art-title">
+      <h2 id="remove-collection-art-title">Убрать работу?</h2><p>«{removeTarget?.title}» будет удалена только из этой коллекции. Сама публикация останется на ArtShip.</p>
+      <div className={styles.confirmActions}><Button variant="secondary" onClick={() => setRemoveTarget(null)} disabled={removing}>Отмена</Button><Button variant="danger" onClick={removeArt} loading={removing}>Убрать</Button></div>
+    </Modal>
+  </main>;
+}

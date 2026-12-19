@@ -1,0 +1,1 @@
+.page{min-height:60vh;display:grid;place-items:center;padding:40px 20px}.card{width:min(100%,560px);text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px}.card h1{margin:0;color:#243746}.card p{margin:0;color:#7c8c94;line-height:1.6}.login{margin-top:8px;color:#397c91;font-weight:650;text-decoration:none}.login:hover{text-decoration:underline}

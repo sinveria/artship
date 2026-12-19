@@ -1,0 +1,34 @@
+.overlay {
+  position: fixed;
+  z-index: 1100;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  padding: 22px;
+  overflow-y: auto;
+  background: rgba(25, 48, 65, .42);
+  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(7px);
+  animation: modalFadeIn .18s ease-out;
+}
+
+.content {
+  width: min(100%, 520px);
+  max-height: calc(100vh - 44px);
+  box-sizing: border-box;
+  overflow-y: auto;
+  outline: none;
+  border: 1px solid rgba(255, 255, 255, .82);
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 28px 90px rgba(27, 55, 75, .24);
+  animation: modalRiseIn .22s ease-out;
+}
+
+@keyframes modalFadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes modalRiseIn { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .overlay, .content { animation: none; }
+}
