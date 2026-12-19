@@ -147,7 +147,8 @@ class JwtAuthenticationFilterTest {
                 = SecurityContextHolder.getContext().getAuthentication();
 
         assertNotNull(authentication);
-        assertEquals("testuser", authentication.getPrincipal());
+        assertEquals(true, authentication.getPrincipal() instanceof CustomUserDetails);
+        assertEquals("testuser", ((CustomUserDetails) authentication.getPrincipal()).getUsername());
         assertEquals(
                 "ROLE_USER",
                 authentication.getAuthorities().iterator().next().getAuthority()
@@ -189,7 +190,8 @@ class JwtAuthenticationFilterTest {
                 = SecurityContextHolder.getContext().getAuthentication();
 
         assertNotNull(authentication);
-        assertEquals("testuser", authentication.getPrincipal());
+        assertEquals(true, authentication.getPrincipal() instanceof CustomUserDetails);
+        assertEquals("testuser", ((CustomUserDetails) authentication.getPrincipal()).getUsername());
         assertEquals(
                 "ROLE_USER",
                 authentication.getAuthorities().iterator().next().getAuthority()

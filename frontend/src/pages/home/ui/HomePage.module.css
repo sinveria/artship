@@ -93,3 +93,30 @@
   .imageWrap.short { height: 150px; }
 }
 @media (max-width: 390px) { .masonry { columns: 2 120px; } }
+
+
+.interests {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 0 auto 12px;
+  color: #81919e;
+  font-size: 12px;
+}
+.interests > span { margin-right: 2px; }
+.interests button {
+  padding: 5px 10px;
+  border: 1px solid #dceaf2;
+  border-radius: 999px;
+  background: #f5fafc;
+  color: #39799e;
+  font: inherit;
+  cursor: pointer;
+  transition: background .18s ease, border-color .18s ease;
+}
+.interests button:hover {
+  border-color: #b8d7e8;
+  background: #eaf5fb;
+}

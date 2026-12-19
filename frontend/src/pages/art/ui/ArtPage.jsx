@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { artApi } from '../../../entities/art/api/artApi';
+import { recommendationApi } from '../../../entities/recommendation/api/recommendationApi';
 import { uploadImage } from '../../../features/image-upload/api/uploadImage';
 import { LikeButton } from '../../../features/like/ui/LikeButton';
 import { AddArtToCollectionModal } from '../../../features/collection/ui/AddArtToCollectionModal';
@@ -51,6 +52,7 @@ export function ArtPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const imageInput = useRef(null);
+  const trackedViews = useRef(new Set());
   const [art, setArt] = useState(null);
   const [authorProfile, setAuthorProfile] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -114,6 +116,20 @@ export function ArtPage() {
   ));
   const canManage = isOwner;
   const isPrivate = art?.isPublic === false || art?.visibility === 'private';
+
+  useEffect(() => {
+    if (!art?.id || !user?.id || isPrivate || isOwner) return;
+
+    const viewKey = `${user.id}:${art.id}`;
+    if (trackedViews.current.has(viewKey)) return;
+
+    trackedViews.current.add(viewKey);
+    recommendationApi.recordView(art.id).catch(() => {
+      // Ошибка регистрации просмотра не должна мешать открытию публикации.
+      trackedViews.current.delete(viewKey);
+    });
+  }, [art?.id, user?.id, isPrivate, isOwner]);
+
   const canView = !isPrivate || isOwner;
   const authorName = authorProfile?.displayName || art?.authorName || art?.author || 'Автор ArtShip';
   const authorUsername = art?.author || authorProfile?.username || '';

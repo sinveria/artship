@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { artApi } from '../../../entities/art/api/artApi';
+import { recommendationApi } from '../../../entities/recommendation/api/recommendationApi';
 import { followApi } from '../../../entities/follow/api/followApi';
 import { tagApi } from '../../../entities/tag/api/tagApi';
 import { useAuth } from '../../../features/auth/model/AuthContext';
@@ -71,6 +72,7 @@ export function HomePage() {
   const [activeTab, setActiveTab] = useState('recommendations');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [interests, setInterests] = useState([]);
 
   const normalizedQuery = useMemo(() => query.trim(), [query]);
 
@@ -96,8 +98,28 @@ export function HomePage() {
               items = followedArts;
             }
           }
+        } else if (user?.id) {
+          if (normalizedQuery) {
+            // Поиск не ограничиваем текущей страницей рекомендаций:
+            // ищем по всем публичным публикациям через API поиска.
+            items = await searchArts(normalizedQuery);
+          } else {
+            // Без поискового запроса сохраняем персональное ранжирование backend.
+            items = await recommendationApi.getRecommendations({ page: 0, size: 40 });
+          }
+          if (!active) return;
+
+          recommendationApi.getInterests()
+            .then((result) => {
+              if (active) setInterests(result);
+            })
+            .catch(() => {
+              if (active) setInterests([]);
+            });
         } else {
+          // Для гостя персональные рекомендации недоступны: показываем общую ленту.
           items = await searchArts(normalizedQuery);
+          if (active) setInterests([]);
         }
 
         if (active) setArts(uniquePublicArts(items));
@@ -165,6 +187,26 @@ export function HomePage() {
             Подписки
           </button>
         </div>
+
+        {activeTab === 'recommendations' && user?.id && interests.length > 0 && (
+          <div className={styles.interests} aria-label="Ваши интересы">
+            <span>Ваши интересы:</span>
+            {interests
+              .slice()
+              .sort((a, b) => Number(b.score || 0) - Number(a.score || 0))
+              .slice(0, 6)
+              .map((interest) => (
+                <button
+                  type="button"
+                  key={interest.tagId ?? interest.tag}
+                  onClick={() => setQuery(interest.tag || '')}
+                  title={`Интерес: ${interest.score ?? 0} баллов`}
+                >
+                  #{interest.tag}
+                </button>
+              ))}
+          </div>
+        )}
 
         <div className={styles.feedStatus} aria-live="polite">
           {loading && <span>Обновляем ленту…</span>}
