@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { artApi } from '../../../entities/art/api/artApi';
+import { followApi } from '../../../entities/follow/api/followApi';
 import { tagApi } from '../../../entities/tag/api/tagApi';
+import { useAuth } from '../../../features/auth/model/AuthContext';
 import { LikeButton } from '../../../features/like/ui/LikeButton';
 import styles from './HomePage.module.css';
 
@@ -21,65 +23,115 @@ function normalizeLocalArt(art) {
   };
 }
 
+function uniquePublicArts(items) {
+  const unique = new Map();
+  items.forEach((art) => {
+    if (art?.id != null && art.isPublic !== false) {
+      unique.set(String(art.id), normalizeLocalArt(art));
+    }
+  });
+  return [...unique.values()];
+}
+
+async function searchArts(query) {
+  const normalized = query.trim().replace(/^#/, '');
+  if (!normalized) return artApi.getAll({ page: 0, size: 40 });
+
+  const [titleMatches, matchingTags] = await Promise.all([
+    artApi.searchByTitle(normalized, { page: 0, size: 40 }),
+    tagApi.search(normalized),
+  ]);
+  const tagNames = matchingTags.slice(0, 8).map((tag) => tag.name).filter(Boolean);
+  const tagMatches = await Promise.all(
+    tagNames.map((name) => artApi.searchByTagName(name, { page: 0, size: 40 })),
+  );
+  return uniquePublicArts([...titleMatches, ...tagMatches.flat()]);
+}
+
+async function getFollowingArts(userId) {
+  if (!userId) return [];
+
+  const page = await followApi.getFollowing(userId, { page: 0, size: 100 });
+  const followedUsers = (page.items || [])
+    .map((item) => item?.following)
+    .filter((user) => user?.id != null);
+
+  if (!followedUsers.length) return [];
+
+  const authorArts = await Promise.all(
+    followedUsers.map((author) => artApi.getByAuthor(author.id, { page: 0, size: 100 })),
+  );
+  return uniquePublicArts(authorArts.flat());
+}
+
 export function HomePage() {
+  const { user } = useAuth();
   const [arts, setArts] = useState([]);
   const [query, setQuery] = useState('');
+  const [activeTab, setActiveTab] = useState('recommendations');
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const normalizedQuery = useMemo(() => query.trim(), [query]);
 
   useEffect(() => {
     let active = true;
-    const normalized = query.trim().replace(/^#/, '');
     const timer = window.setTimeout(async () => {
       setLoading(true);
+      setError('');
+
       try {
-        if (!normalized) {
-          const items = await artApi.getAll({ page: 0, size: 40 });
-          if (active) setArts(items.map(normalizeLocalArt));
-          return;
+        let items;
+        if (activeTab === 'subscriptions') {
+          if (!user?.id) {
+            items = [];
+          } else {
+            const followedArts = await getFollowingArts(user.id);
+            if (!active) return;
+            if (normalizedQuery) {
+              const matches = await searchArts(normalizedQuery);
+              const followedIds = new Set(followedArts.map((art) => String(art.id)));
+              items = matches.filter((art) => followedIds.has(String(art.id)));
+            } else {
+              items = followedArts;
+            }
+          }
+        } else {
+          items = await searchArts(normalizedQuery);
         }
 
-        const [titleMatches, matchingTags] = await Promise.all([
-          artApi.searchByTitle(normalized, { page: 0, size: 40 }),
-          tagApi.search(normalized),
-        ]);
-        const tagNames = matchingTags.slice(0, 8).map((tag) => tag.name).filter(Boolean);
-        const tagMatches = await Promise.all(
-          tagNames.map((name) => artApi.searchByTagName(name, { page: 0, size: 40 }))
-        );
-        const unique = new Map();
-        [...titleMatches, ...tagMatches.flat()].forEach((art) => {
-          if (art?.id != null && art.isPublic !== false) unique.set(String(art.id), normalizeLocalArt(art));
-        });
-        if (active) setArts([...unique.values()]);
+        if (active) setArts(uniquePublicArts(items));
       } catch {
-        if (active) setArts([]);
+        if (active) {
+          setError(activeTab === 'subscriptions'
+            ? 'Не удалось загрузить ленту подписок. Попробуй обновить страницу.'
+            : 'Не удалось загрузить ленту. Попробуй обновить страницу.');
+        }
       } finally {
         if (active) setLoading(false);
       }
-    }, query.trim() ? 300 : 0);
+    }, normalizedQuery ? 300 : 0);
 
-    return () => { active = false; window.clearTimeout(timer); };
-  }, [query]);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [activeTab, normalizedQuery, user?.id]);
+
+  const emptyMessage = activeTab === 'subscriptions'
+    ? (user?.id ? 'В ленте пока нет работ от авторов, на которых ты подписан.' : 'Войди в аккаунт, чтобы видеть публикации авторов, на которых ты подписан.')
+    : 'Пока нет опубликованных работ.';
 
   return (
     <main className={styles.page}>
-      <section className={styles.intro}>
-        <div>
-          <p className={styles.eyebrow}>ПРОСТРАНСТВО ДЛЯ ТВОРЧЕСТВА</p>
-          <h1>Находи идеи.<br /><span>Создавай своё.</span></h1>
-          <p className={styles.subtitle}>Открывай работы художников, собирай вдохновение и делись собственным искусством.</p>
-        </div>
-        <div className={styles.introArt} aria-hidden="true">
-          <span className={styles.blobOne} /><span className={styles.blobTwo} />
-          <span className={styles.sparkle}>✳</span><span className={styles.introNote}>your next<br />big idea</span>
-        </div>
-      </section>
-
       <section className={styles.feedSection}>
         <div className={styles.feedHeading}>
-          <div><p className={styles.eyebrow}>ЛЕНТА СООБЩЕСТВА</p><h2>Вдохновение для тебя</h2></div>
-          <span className={styles.resultCount}>{loading ? 'Поиск…' : `${arts.length} работ`}</span>
+          <div>
+            <p className={styles.eyebrow}>ЛЕНТА СООБЩЕСТВА</p>
+            <h2>Вдохновение для тебя</h2>
+          </div>
         </div>
+
         <div className={styles.feedSearch}>
           <span aria-hidden="true">⌕</span>
           <input
@@ -88,32 +140,68 @@ export function HomePage() {
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Поиск по названию или тегу — например, fantasy"
           />
-          {query && <button type="button" onClick={() => setQuery('')} aria-label="Очистить поиск">×</button>}
+          {query && (
+            <button type="button" onClick={() => setQuery('')} aria-label="Очистить поиск">×</button>
+          )}
         </div>
-        {loading ? (
-          <div className={styles.empty}><p>Ищем работы…</p></div>
-        ) : arts.length ? (
-          <div className={styles.masonry}>
-            {arts.map((art) => (
-              <article className={styles.artCard} key={art.id}>
-                <div className={`${styles.imageWrap} ${styles[art.height || 'medium']}`}>
-                  <Link className={styles.artLink} to={`/art/${encodeURIComponent(art.id)}`} aria-label={`Открыть публикацию «${art.title}»`}>
-                    <img src={art.image} alt={art.title} loading="lazy" />
-                  </Link>
-                  <div className={styles.saveButton} aria-label="Поставить лайк">
-                    <LikeButton artId={art.id} initialCount={art.likes} compact />
+
+        <div className={styles.feedTabs} role="tablist" aria-label="Тип ленты">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'recommendations'}
+            className={activeTab === 'recommendations' ? styles.activeTab : ''}
+            onClick={() => setActiveTab('recommendations')}
+          >
+            Рекомендации
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'subscriptions'}
+            className={activeTab === 'subscriptions' ? styles.activeTab : ''}
+            onClick={() => setActiveTab('subscriptions')}
+          >
+            Подписки
+          </button>
+        </div>
+
+        <div className={styles.feedStatus} aria-live="polite">
+          {loading && <span>Обновляем ленту…</span>}
+          {!loading && error && <span className={styles.error}>{error}</span>}
+          {!loading && !error && <span>{arts.length} {arts.length === 1 ? 'работа' : 'работ'}</span>}
+        </div>
+
+        <div className={styles.feedContent} aria-busy={loading}>
+          {error ? (
+            <div className={styles.empty}><p>{error}</p></div>
+          ) : arts.length ? (
+            <div className={styles.masonry}>
+              {arts.map((art) => (
+                <article className={styles.artCard} key={art.id}>
+                  <div className={`${styles.imageWrap} ${styles[art.height || 'medium']}`}>
+                    <Link className={styles.artLink} to={`/art/${encodeURIComponent(art.id)}`} aria-label={`Открыть публикацию «${art.title}»`}>
+                      <img src={art.image} alt={art.title} loading="lazy" />
+                    </Link>
+                    <div className={styles.saveButton} aria-label="Поставить лайк">
+                      <LikeButton artId={art.id} initialCount={art.likes} compact />
+                    </div>
                   </div>
-                </div>
-                <div className={styles.cardInfo}>
-                  <div className={styles.cardTitleRow}><h3><Link to={`/art/${encodeURIComponent(art.id)}`}>{art.title}</Link></h3></div>
-                  <p><Link to={`/profile/${encodeURIComponent(art.author)}`}>@{art.author}</Link></p>
-                </div>
-              </article>
-            ))}
-          </div>
-        ) : (
-          <div className={styles.empty}><span>⌕</span><h3>Ничего не найдено</h3><p>{query ? 'Попробуй изменить поисковый запрос.' : 'Пока нет опубликованных работ.'}</p></div>
-        )}
+                  <div className={styles.cardInfo}>
+                    <div className={styles.cardTitleRow}><h3><Link to={`/art/${encodeURIComponent(art.id)}`}>{art.title}</Link></h3></div>
+                    <p><Link to={`/profile/${encodeURIComponent(art.author)}`}>@{art.author}</Link></p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <div className={styles.empty}>
+              <span>⌕</span>
+              <h3>{normalizedQuery ? 'Ничего не найдено' : 'Лента пока пуста'}</h3>
+              <p>{normalizedQuery ? 'Попробуй изменить поисковый запрос.' : emptyMessage}</p>
+            </div>
+          )}
+        </div>
       </section>
     </main>
   );
