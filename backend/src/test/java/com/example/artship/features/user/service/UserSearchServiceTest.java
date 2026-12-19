@@ -60,7 +60,7 @@ class UserSearchServiceTest {
         );
 
         when(userRepository
-                .findByUsernameContainingIgnoreCaseAndIsPublicTrue(
+                .searchPublicUsers(
                         "test",
                         pageable
                 ))
@@ -75,7 +75,7 @@ class UserSearchServiceTest {
         assertEquals("testuser", result.getContent().get(0).getUsername());
 
         verify(userRepository)
-                .findByUsernameContainingIgnoreCaseAndIsPublicTrue(
+                .searchPublicUsers(
                         "test",
                         pageable
                 );
@@ -86,7 +86,7 @@ class UserSearchServiceTest {
         PageRequest pageable = PageRequest.of(0, 20);
 
         when(userRepository
-                .findByUsernameContainingIgnoreCaseAndIsPublicTrue(
+                .searchPublicUsers(
                         "test",
                         pageable
                 ))
@@ -95,7 +95,7 @@ class UserSearchServiceTest {
         userService.searchByUsername("  test  ", pageable);
 
         verify(userRepository)
-                .findByUsernameContainingIgnoreCaseAndIsPublicTrue(
+                .searchPublicUsers(
                         "test",
                         pageable
                 );
@@ -111,3 +111,4 @@ class UserSearchServiceTest {
         );
     }
 }
+

@@ -26,6 +26,9 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import com.example.artship.entities.art.model.Art;
 import com.example.artship.entities.art.model.ArtStatus;
 import com.example.artship.entities.art.repository.ArtRepository;
+import com.example.artship.entities.collection.repository.CollectionArtRepository;
+import com.example.artship.entities.comment.repository.CommentRepository;
+import com.example.artship.entities.like.repository.LikeRepository;
 import com.example.artship.entities.storage.model.StoredImage;
 import com.example.artship.entities.user.model.User;
 import com.example.artship.entities.user.repository.UserRepository;
@@ -48,6 +51,15 @@ class ArtServiceTest {
 
     @Mock
     private StoredImageService storedImageService;
+
+    @Mock
+    private LikeRepository likeRepository;
+
+    @Mock
+    private CommentRepository commentRepository;
+
+    @Mock
+    private CollectionArtRepository collectionArtRepository;
 
     @InjectMocks
     private ArtService artService;
@@ -242,7 +254,7 @@ class ArtServiceTest {
 
         when(storedImageService.getOwnedByCurrentUser("foreign-image.png"))
                 .thenThrow(new AccessDeniedException(
-                        "Нет прав для доступа к этому изображению"
+                        "РќРµС‚ РїСЂР°РІ РґР»СЏ РґРѕСЃС‚СѓРїР° Рє СЌС‚РѕРјСѓ РёР·РѕР±СЂР°Р¶РµРЅРёСЋ"
                 ));
 
         assertThrows(
@@ -348,7 +360,7 @@ class ArtServiceTest {
 
         when(storedImageService.getOwnedByCurrentUser("foreign-image.png"))
                 .thenThrow(new AccessDeniedException(
-                        "Нет прав для доступа к этому изображению"
+                        "РќРµС‚ РїСЂР°РІ РґР»СЏ РґРѕСЃС‚СѓРїР° Рє СЌС‚РѕРјСѓ РёР·РѕР±СЂР°Р¶РµРЅРёСЋ"
                 ));
 
         assertThrows(
@@ -385,3 +397,4 @@ class ArtServiceTest {
         assertEquals(5L, result);
     }
 }
+

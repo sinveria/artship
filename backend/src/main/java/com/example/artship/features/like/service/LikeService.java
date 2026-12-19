@@ -8,6 +8,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Autowired;
+import com.example.artship.features.recommendation.service.RecommendationService;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.example.artship.entities.art.model.Art;
@@ -29,6 +31,9 @@ public class LikeService {
     private final UserRepository userRepository;
     private final ArtRepository artRepository;
     private final LikedArtService likedArtService;
+
+    @Autowired(required = false)
+    private RecommendationService recommendationService;
 
     public LikeService(
             LikeRepository likeRepository,
@@ -69,6 +74,10 @@ public class LikeService {
         ArtLikes like = new ArtLikes(user, art);
 
         ArtLikes savedLike = likeRepository.save(like);
+
+        if (recommendationService != null) {
+            recommendationService.recordLike(userId, artId);
+        }
 
         try {
             likedArtService.addArtToLiked(userId, artId);
