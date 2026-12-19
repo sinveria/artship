@@ -4,6 +4,7 @@ import { useAuth } from '../../../features/auth/model/AuthContext';
 import { getProfileByUsername } from '../../../entities/user/api/userApi';
 import { artApi } from '../../../entities/art/api/artApi';
 import { followApi } from '../../../entities/follow/api/followApi';
+import { getSocialLinks } from '../../../entities/user/api/socialLinksApi';
 import { LikeButton } from '../../../features/like/ui/LikeButton';
 import { collectionApi } from '../../../entities/collection/api/collectionApi';
 import { CollectionGrid } from '../../../features/collection/ui/CollectionGrid';
@@ -24,6 +25,7 @@ export function ProfilePage() {
   const validTabs = ['works', 'saved', 'collections'];
   const tabFromUrl = validTabs.includes(requestedTab) ? requestedTab : 'works';
   const [profile, setProfile] = useState(null);
+  const [socialLinks, setSocialLinks] = useState([]);
   const [followCounts, setFollowCounts] = useState({ followers: 0, following: 0 });
   const [isFollowing, setIsFollowing] = useState(false);
   const [followLoading, setFollowLoading] = useState(false);
@@ -89,6 +91,24 @@ export function ProfilePage() {
 
     return () => { cancelled = true; };
   }, [username, user, isOwnProfile]);
+
+  useEffect(() => {
+    if (!profile?.id) {
+      setSocialLinks([]);
+      return undefined;
+    }
+
+    let cancelled = false;
+    getSocialLinks(profile.id, { onlyVisible: !isOwnProfile })
+      .then((items) => {
+        if (!cancelled) setSocialLinks(Array.isArray(items) ? items : []);
+      })
+      .catch(() => {
+        if (!cancelled) setSocialLinks([]);
+      });
+
+    return () => { cancelled = true; };
+  }, [profile?.id, isOwnProfile]);
 
   useEffect(() => {
     let cancelled = false;
@@ -297,11 +317,36 @@ export function ProfilePage() {
               {profile.website && <a href={/^https?:\/\//i.test(profile.website) ? profile.website : `https://${profile.website}`} target="_blank" rel="noreferrer"><span aria-hidden="true">↗</span>{profile.website.replace(/^https?:\/\//i, '')}</a>}
               {profile.joinedAt && <span><span aria-hidden="true">◷</span>На ArtShip с {new Date(profile.joinedAt).toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' })}</span>}
             </div>
-            {profile.socialLinks && Object.entries(profile.socialLinks).filter(([, value]) => value).length > 0 && (
-              <div className={styles.socialLinks}>
-                {Object.entries(profile.socialLinks).filter(([, value]) => value).map(([network, url]) => (
-                  <a key={network} href={url} target="_blank" rel="noreferrer">{network.charAt(0).toUpperCase() + network.slice(1)} <span aria-hidden="true">↗</span></a>
-                ))}
+            {socialLinks.length > 0 && (
+              <div className={styles.socialLinks} aria-label="Социальные сети">
+                {socialLinks.map((item) => {
+                  const platformNames = {
+                    TELEGRAM: 'Telegram',
+                    VKONTAKTE: 'VKontakte',
+                    YOUTUBE: 'YouTube',
+                    TWITTER: 'Twitter',
+                    TIKTOK: 'TikTok',
+                  };
+                  const platform = String(item.platform || '');
+                  const label = platformNames[platform] || platform;
+                  const rawUrl = String(item.url || '').trim();
+                  if (!rawUrl) return null;
+                  const href = /^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`;
+
+                  return (
+                    <a
+                      key={item.id || `${platform}-${rawUrl}`}
+                      href={href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`${label}${isOwnProfile && item.visible === false ? ', скрыта от других пользователей' : ''}`}
+                    >
+                      <span>{label}</span>
+                      {isOwnProfile && item.visible === false && <span className={styles.privateSocial}>Скрыта</span>}
+                      <span aria-hidden="true">↗</span>
+                    </a>
+                  );
+                })}
               </div>
             )}
           </div>
