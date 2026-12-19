@@ -342,6 +342,7 @@ export function ProfilePage() {
                 <Link to={`/art/${encodeURIComponent(art.id)}`} className={styles.artCardLink} aria-label={`Открыть публикацию: ${art.title}`}>
                   <div className={`${styles.artImage} ${styles[art.height || 'medium']}`}>
                     <img src={art.image} alt={art.title} loading="lazy" />
+                    {isOwnProfile && <span className={styles.artVisibility}>{art.isPublic === false ? 'Приватная' : 'Публичная'}</span>}
                   </div>
                 </Link>
                 <div className={styles.artInfo}>

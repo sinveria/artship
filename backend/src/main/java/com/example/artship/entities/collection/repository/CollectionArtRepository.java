@@ -82,6 +82,20 @@ public interface CollectionArtRepository extends
     @Query("""
             SELECT ca FROM CollectionArt ca
             WHERE ca.collection.id = :collectionId
+            AND ca.art.status = :status
+            AND (ca.art.isPublicFlag = true
+                 OR (:userId IS NOT NULL AND ca.art.author.id = :userId))
+            """)
+    Page<CollectionArt> findVisibleArtsByCollectionId(
+            @Param("collectionId") Long collectionId,
+            @Param("status") ArtStatus status,
+            @Param("userId") Long userId,
+            Pageable pageable
+    );
+
+    @Query("""
+            SELECT ca FROM CollectionArt ca
+            WHERE ca.collection.id = :collectionId
             AND ca.art.status IN :statuses
             """)
     Page<CollectionArt> findByCollectionIdAndArtStatusIn(

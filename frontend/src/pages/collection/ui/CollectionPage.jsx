@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { collectionApi } from '../../../entities/collection/api/collectionApi';
+import { CollectionFormModal } from '../../../features/collection/ui/CollectionFormModal';
 import { useAuth } from '../../../features/auth/model/AuthContext';
 import { Button, Card, Modal } from '../../../shared/ui';
 import styles from './CollectionPage.module.css';
@@ -14,6 +15,7 @@ export function CollectionPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [removeTarget, setRemoveTarget] = useState(null);
+  const [editOpen, setEditOpen] = useState(false);
   const [removing, setRemoving] = useState(false);
   const isOwner = Boolean(user?.id && collection?.userId && String(user.id) === String(collection.userId));
 
@@ -82,6 +84,12 @@ export function CollectionPage() {
       <Link to={`/art/${art.id}`} className={styles.artLink}><img src={art.image} alt={art.title} loading="lazy" /><span>{art.title}</span></Link>
       {isOwner && <button type="button" className={styles.removeArt} onClick={() => setRemoveTarget(art)}>Убрать из коллекции</button>}
     </Card>)}</div> : <div className={styles.empty}><span>▧</span><h2>В коллекции пока нет работ</h2><p>{isOwner ? 'Добавляй понравившиеся публикации со страницы арта.' : 'Автор пока не добавил сюда публикации.'}</p></div>}
+    <CollectionFormModal
+      open={editOpen}
+      collection={collection}
+      onClose={() => setEditOpen(false)}
+      onSaved={(saved) => setCollection((current) => ({ ...current, ...saved, id: current.id, userId: saved?.userId ?? current.userId, username: saved?.username || current.username, artCount: current.artCount }))}
+    />
     <Modal open={Boolean(removeTarget)} onClose={() => !removing && setRemoveTarget(null)} className={styles.confirm} ariaLabelledBy="remove-collection-art-title">
       <h2 id="remove-collection-art-title">Убрать работу?</h2><p>«{removeTarget?.title}» будет удалена только из этой коллекции. Сама публикация останется на ArtShip.</p>
       <div className={styles.confirmActions}><Button variant="secondary" onClick={() => setRemoveTarget(null)} disabled={removing}>Отмена</Button><Button variant="danger" onClick={removeArt} loading={removing}>Убрать</Button></div>

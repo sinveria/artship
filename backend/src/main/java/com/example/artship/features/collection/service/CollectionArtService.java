@@ -18,6 +18,7 @@ import com.example.artship.entities.collection.model.Collection;
 import com.example.artship.entities.collection.model.CollectionArt;
 import com.example.artship.entities.collection.repository.CollectionArtRepository;
 import com.example.artship.entities.collection.repository.CollectionRepository;
+import com.example.artship.entities.user.model.User;
 import com.example.artship.features.art.dto.ArtDto;
 import com.example.artship.features.collection.dto.CollectionArtDto;
 import com.example.artship.features.collection.mapper.CollectionArtMapper;
@@ -170,10 +171,14 @@ public class CollectionArtService {
         Collection collection = findCollection(collectionId);
         permissionService.checkCollectionViewAccess(collection);
 
+        User currentUser = permissionService.getCurrentUserOrNull();
+        Long currentUserId = currentUser == null ? null : currentUser.getId();
+
         Page<CollectionArt> collectionArtsPage
-                = collectionArtRepository.findByCollectionIdAndArtStatus(
+                = collectionArtRepository.findVisibleArtsByCollectionId(
                         collectionId,
                         ArtStatus.ACTIVE,
+                        currentUserId,
                         pageable
                 );
 

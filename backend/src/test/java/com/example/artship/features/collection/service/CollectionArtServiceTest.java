@@ -308,9 +308,10 @@ class CollectionArtServiceTest {
                 0
         );
 
-        when(collectionArtRepository.findByCollectionIdAndArtStatus(
+        when(collectionArtRepository.findVisibleArtsByCollectionId(
                 eq(1L),
                 eq(ArtStatus.ACTIVE),
+                eq(null),
                 any()
         )).thenReturn(page);
 
@@ -343,9 +344,10 @@ class CollectionArtServiceTest {
         );
 
         verify(collectionArtRepository, never())
-                .findByCollectionIdAndArtStatus(
+                .findVisibleArtsByCollectionId(
                         eq(1L),
                         eq(ArtStatus.ACTIVE),
+                        any(),
                         any()
                 );
     }
