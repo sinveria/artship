@@ -44,8 +44,10 @@ public interface FollowRepository
             SELECT f
             FROM Follow f
             WHERE f.following.id = :userId
-              AND LOWER(f.follower.username)
-                  LIKE LOWER(CONCAT('%', :username, '%'))
+              AND (LOWER(f.follower.username)
+                       LIKE LOWER(CONCAT('%', :username, '%'))
+                   OR LOWER(COALESCE(f.follower.displayName, ''))
+                       LIKE LOWER(CONCAT('%', :username, '%')))
             """)
     Page<Follow> searchFollowersByUsername(
             @Param("userId") Long userId,
@@ -57,8 +59,10 @@ public interface FollowRepository
             SELECT f
             FROM Follow f
             WHERE f.follower.id = :userId
-              AND LOWER(f.following.username)
-                  LIKE LOWER(CONCAT('%', :username, '%'))
+              AND (LOWER(f.following.username)
+                       LIKE LOWER(CONCAT('%', :username, '%'))
+                   OR LOWER(COALESCE(f.following.displayName, ''))
+                       LIKE LOWER(CONCAT('%', :username, '%')))
             """)
     Page<Follow> searchFollowingByUsername(
             @Param("userId") Long userId,
@@ -70,8 +74,10 @@ public interface FollowRepository
             SELECT COUNT(f)
             FROM Follow f
             WHERE f.following.id = :userId
-              AND LOWER(f.follower.username)
-                  LIKE LOWER(CONCAT('%', :username, '%'))
+              AND (LOWER(f.follower.username)
+                       LIKE LOWER(CONCAT('%', :username, '%'))
+                   OR LOWER(COALESCE(f.follower.displayName, ''))
+                       LIKE LOWER(CONCAT('%', :username, '%')))
             """)
     long countFollowersByUsername(
             @Param("userId") Long userId,
@@ -82,8 +88,10 @@ public interface FollowRepository
             SELECT COUNT(f)
             FROM Follow f
             WHERE f.follower.id = :userId
-              AND LOWER(f.following.username)
-                  LIKE LOWER(CONCAT('%', :username, '%'))
+              AND (LOWER(f.following.username)
+                       LIKE LOWER(CONCAT('%', :username, '%'))
+                   OR LOWER(COALESCE(f.following.displayName, ''))
+                       LIKE LOWER(CONCAT('%', :username, '%')))
             """)
     long countFollowingByUsername(
             @Param("userId") Long userId,

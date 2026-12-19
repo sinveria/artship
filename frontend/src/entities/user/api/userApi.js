@@ -20,3 +20,16 @@ export async function getProfileByUsername(username) {
     throw error;
   }
 }
+
+
+export async function searchUsers(query, { page = 0, size = 8 } = {}) {
+  const normalized = String(query || '').trim().replace(/^@/, '');
+  if (!normalized) return [];
+
+  const { data } = await api.get('/api/users/search', {
+    params: { query: normalized, page, size },
+  });
+
+  const items = Array.isArray(data?.content) ? data.content : Array.isArray(data) ? data : [];
+  return items.map((item) => normalizeUser(item)).filter(Boolean);
+}

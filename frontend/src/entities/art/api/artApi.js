@@ -95,6 +95,25 @@ function getErrorMessage(error, fallback) {
 }
 
 export const artApi = {
+
+  async searchByTitle(query, { page = 0, size = 40 } = {}) {
+    const normalized = String(query || '').trim();
+    if (!normalized) return [];
+    const { data } = await api.get('/api/arts/search', {
+      params: { title: normalized, page, size },
+    });
+    return attachTagsToList(unwrapPage(data).map(normalizeArt).filter(Boolean));
+  },
+
+  async searchByTagName(tagName, { page = 0, size = 40 } = {}) {
+    const normalized = String(tagName || '').trim().replace(/^#/, '');
+    if (!normalized) return [];
+    const { data } = await api.get(`/api/arts/tag/name/${encodeURIComponent(normalized)}`, {
+      params: { page, size },
+    });
+    return attachTagsToList(unwrapPage(data).map(normalizeArt).filter(Boolean));
+  },
+
   async getAll({ page = 0, size = 20 } = {}) {
     const { data } = await api.get('/api/arts', {
       params: { page, size },

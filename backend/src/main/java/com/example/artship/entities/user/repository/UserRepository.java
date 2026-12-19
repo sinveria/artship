@@ -39,6 +39,17 @@ public interface UserRepository extends JpaRepository<User, Long> {
             Pageable pageable
     );
 
+    @Query("""
+            SELECT u FROM User u
+            WHERE u.isPublic = true
+              AND (LOWER(u.username) LIKE LOWER(CONCAT('%', :query, '%'))
+                   OR LOWER(COALESCE(u.displayName, '')) LIKE LOWER(CONCAT('%', :query, '%')))
+            """)
+    Page<User> searchPublicUsers(
+            @Param("query") String query,
+            Pageable pageable
+    );
+
     Page<User> findByUserRole(
             UserRole role,
             Pageable pageable

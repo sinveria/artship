@@ -202,11 +202,7 @@ public class UserService {
                 normalizedSearch
         );
 
-        return userRepository
-                .findByUsernameContainingIgnoreCaseAndIsPublicTrue(
-                        normalizedSearch,
-                        pageable
-                );
+        return userRepository.searchPublicUsers(normalizedSearch, pageable);
     }
 
     @Transactional(readOnly = true)

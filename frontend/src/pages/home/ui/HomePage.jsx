@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { artApi } from '../../../entities/art/api/artApi';
+import { tagApi } from '../../../entities/tag/api/tagApi';
 import { LikeButton } from '../../../features/like/ui/LikeButton';
 import styles from './HomePage.module.css';
 
@@ -21,35 +22,44 @@ function normalizeLocalArt(art) {
 }
 
 export function HomePage() {
-  const [localArts, setLocalArts] = useState([]);
-  const [searchParams] = useSearchParams();
-  const query = (searchParams.get('q') || '').toLowerCase();
+  const [arts, setArts] = useState([]);
+  const [query, setQuery] = useState('');
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    let cancelled = false;
-    artApi.getAll()
-      .then((items) => {
-        if (!cancelled) setLocalArts(Array.isArray(items) ? items.map(normalizeLocalArt) : []);
-      })
-      .catch(() => {
-        if (!cancelled) setLocalArts([]);
-      });
-    return () => { cancelled = true; };
-  }, []);
+    let active = true;
+    const normalized = query.trim().replace(/^#/, '');
+    const timer = window.setTimeout(async () => {
+      setLoading(true);
+      try {
+        if (!normalized) {
+          const items = await artApi.getAll({ page: 0, size: 40 });
+          if (active) setArts(items.map(normalizeLocalArt));
+          return;
+        }
 
-  const arts = useMemo(() => {
-    const publicLocalArts = localArts.filter((art) => art.isPublic !== false);
-    return publicLocalArts
-      .filter((art) => {
-        const searchable = `${art.title || ''} ${art.author || ''} ${art.description || ''} ${(art.tags || []).join(' ')}`.toLowerCase();
-        return !query || searchable.includes(query);
-      })
-      .sort((a, b) => {
-        if (a.isLocalPublication && !b.isLocalPublication) return -1;
-        if (!a.isLocalPublication && b.isLocalPublication) return 1;
-        return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
-      });
-  }, [localArts, query]);
+        const [titleMatches, matchingTags] = await Promise.all([
+          artApi.searchByTitle(normalized, { page: 0, size: 40 }),
+          tagApi.search(normalized),
+        ]);
+        const tagNames = matchingTags.slice(0, 8).map((tag) => tag.name).filter(Boolean);
+        const tagMatches = await Promise.all(
+          tagNames.map((name) => artApi.searchByTagName(name, { page: 0, size: 40 }))
+        );
+        const unique = new Map();
+        [...titleMatches, ...tagMatches.flat()].forEach((art) => {
+          if (art?.id != null && art.isPublic !== false) unique.set(String(art.id), normalizeLocalArt(art));
+        });
+        if (active) setArts([...unique.values()]);
+      } catch {
+        if (active) setArts([]);
+      } finally {
+        if (active) setLoading(false);
+      }
+    }, query.trim() ? 300 : 0);
+
+    return () => { active = false; window.clearTimeout(timer); };
+  }, [query]);
 
   return (
     <main className={styles.page}>
@@ -68,9 +78,21 @@ export function HomePage() {
       <section className={styles.feedSection}>
         <div className={styles.feedHeading}>
           <div><p className={styles.eyebrow}>ЛЕНТА СООБЩЕСТВА</p><h2>Вдохновение для тебя</h2></div>
-          <span className={styles.resultCount}>{arts.length} работ</span>
+          <span className={styles.resultCount}>{loading ? 'Поиск…' : `${arts.length} работ`}</span>
         </div>
-        {arts.length ? (
+        <div className={styles.feedSearch}>
+          <span aria-hidden="true">⌕</span>
+          <input
+            aria-label="Поиск артов по названию или тегу"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Поиск по названию или тегу — например, fantasy"
+          />
+          {query && <button type="button" onClick={() => setQuery('')} aria-label="Очистить поиск">×</button>}
+        </div>
+        {loading ? (
+          <div className={styles.empty}><p>Ищем работы…</p></div>
+        ) : arts.length ? (
           <div className={styles.masonry}>
             {arts.map((art) => (
               <article className={styles.artCard} key={art.id}>
@@ -90,7 +112,7 @@ export function HomePage() {
             ))}
           </div>
         ) : (
-          <div className={styles.empty}><span>⌕</span><h3>Ничего не найдено</h3><p>Попробуй изменить поисковый запрос.</p></div>
+          <div className={styles.empty}><span>⌕</span><h3>Ничего не найдено</h3><p>{query ? 'Попробуй изменить поисковый запрос.' : 'Пока нет опубликованных работ.'}</p></div>
         )}
       </section>
     </main>

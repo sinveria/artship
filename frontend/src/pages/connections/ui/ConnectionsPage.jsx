@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../../features/auth/model/AuthContext';
 import { getProfileByUsername } from '../../../entities/user/api/userApi';
@@ -14,6 +14,7 @@ export function ConnectionsPage() {
   const { user } = useAuth();
 
   const [query, setQuery] = useState('');
+  const [debouncedQuery, setDebouncedQuery] = useState('');
   const [profile, setProfile] = useState(null);
   const [people, setPeople] = useState([]);
   const [counts, setCounts] = useState({ followers: 0, following: 0 });
@@ -24,6 +25,11 @@ export function ConnectionsPage() {
 
   const tab = params.get('tab') === 'following' ? 'following' : 'followers';
   const own = user?.username?.toLowerCase() === username.toLowerCase();
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedQuery(query.trim().replace(/^@/, '')), 300);
+    return () => window.clearTimeout(timer);
+  }, [query]);
 
   // Load the profile and canonical counters from the API.
   useEffect(() => {
@@ -50,56 +56,14 @@ export function ConnectionsPage() {
     return () => { active = false; };
   }, [username]);
 
-  const loadPeople = useCallback(async () => {
-    if (!profile?.id) return;
-    let active = true;
-    setLoading(true);
-    setError('');
-    try {
-      const request = tab === 'followers'
-        ? followApi.getFollowers
-        : followApi.getFollowing;
-      const result = await request(profile.id, {
-        page: 0,
-        size: 100,
-        username: query.trim(),
-      });
-      if (!active) return;
-
-      const key = tab === 'followers' ? 'follower' : 'following';
-      const nextPeople = (result.items || [])
-        .map((item) => item?.[key])
-        .filter((person) => person?.id != null);
-
-      setPeople(nextPeople);
-      // Search results are filtered; keep the server's full counters in the tabs.
-    } catch (requestError) {
-      setPeople([]);
-      setError(
-        requestError?.response?.data?.message
-          || requestError?.response?.data?.error
-          || 'Не удалось загрузить список. Попробуйте обновить страницу.',
-      );
-    } finally {
-      if (active) setLoading(false);
-    }
-    return () => { active = false; };
-  }, [profile?.id, tab, query]);
 
   useEffect(() => {
+    if (!profile?.id) return undefined;
     let active = true;
-    if (!profile?.id) {
-      setLoading(true);
-      return () => { active = false; };
-    }
-
     setLoading(true);
     setError('');
-    const request = tab === 'followers'
-      ? followApi.getFollowers
-      : followApi.getFollowing;
-
-    request(profile.id, { page: 0, size: 100, username: query.trim() })
+    const request = tab === 'followers' ? followApi.getFollowers : followApi.getFollowing;
+    request(profile.id, { page: 0, size: 100, username: debouncedQuery })
       .then((result) => {
         if (!active) return;
         const key = tab === 'followers' ? 'follower' : 'following';
@@ -117,9 +81,8 @@ export function ConnectionsPage() {
         );
       })
       .finally(() => { if (active) setLoading(false); });
-
     return () => { active = false; };
-  }, [profile?.id, tab, query]);
+  }, [profile?.id, tab, debouncedQuery]);
 
   // Check each listed account against the currently authenticated user.
   useEffect(() => {
@@ -252,7 +215,7 @@ export function ConnectionsPage() {
             aria-label="Поиск пользователей"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Найти по имени или @username"
+            placeholder="Найти по имени или username"
           />
           <Button type="button" variant="ghost" size="sm" onClick={() => setQuery('')} aria-label="Очистить поиск" disabled={!query}>×</Button>
         </div>

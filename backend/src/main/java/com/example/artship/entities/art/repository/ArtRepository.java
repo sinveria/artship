@@ -39,6 +39,7 @@ public interface ArtRepository extends JpaRepository<Art, Long> {
     @EntityGraph(attributePaths = "author")
     Optional<Art> findWithAuthorById(Long id);
 
+    @EntityGraph(attributePaths = "author")
     @Query("SELECT a FROM Art a WHERE a.isPublicFlag = true AND "
             + "LOWER(a.title) LIKE LOWER(CONCAT('%', :title, '%'))")
     Page<Art> findByTitleContainingIgnoreCaseAndIsPublicFlagTrue(
@@ -75,6 +76,7 @@ public interface ArtRepository extends JpaRepository<Art, Long> {
             + "WHERE LOWER(t.name) = LOWER(:tagName) AND a.isPublicFlag = true")
     long countByTagName(@Param("tagName") String tagName);
 
+    @EntityGraph(attributePaths = "author")
     @Query("SELECT DISTINCT a FROM Art a JOIN a.tags t "
             + "WHERE LOWER(t.name) LIKE LOWER(CONCAT('%', :tagName, '%')) "
             + "AND a.isPublicFlag = true")
@@ -83,6 +85,7 @@ public interface ArtRepository extends JpaRepository<Art, Long> {
             Pageable pageable
     );
 
+    @EntityGraph(attributePaths = "author")
     @Query("SELECT DISTINCT a FROM Art a JOIN a.tags t "
             + "WHERE LOWER(t.name) = LOWER(:tagName) AND a.isPublicFlag = true")
     Page<Art> findByTagNameAndIsPublicFlagTrue(

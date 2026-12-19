@@ -44,10 +44,9 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  min-width: 150px;
+  min-width: 0;
   height: 44px;
   padding: 0 var(--space-4);
-  flex: 1 1 360px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   background: var(--color-surface-subtle);
@@ -106,4 +105,44 @@
   .profileLink span:last-child { display: none; }
   .profileLink { padding: 3px; }
   .registerButton { min-height: 36px !important; padding: 0 10px !important; font-size: 11px !important; }
+}
+
+.searchWrap {
+  position: relative;
+  min-width: 150px;
+  flex: 1 1 360px;
+}
+.searchWrap .search { width: 100%; }
+.searchDropdown {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: 0 12px 32px rgba(20, 45, 65, .14);
+}
+.searchResult {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 10px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  text-align: left;
+  cursor: pointer;
+}
+.searchResult:hover, .searchResult:focus-visible { background: var(--color-surface-subtle); outline: none; }
+.searchUserInfo { display: flex; min-width: 0; flex-direction: column; gap: 2px; }
+.searchUserInfo strong { overflow: hidden; font-size: var(--font-size-sm); text-overflow: ellipsis; white-space: nowrap; }
+.searchUserInfo span, .searchMessage { color: var(--color-text-muted); font-size: var(--font-size-xs); }
+.searchMessage { margin: 0; padding: 14px 16px; }
+@media (max-width: 680px) {
+  .searchWrap { order: 3; flex-basis: 100%; }
+  .searchWrap .search { height: 42px; }
 }
