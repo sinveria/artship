@@ -326,7 +326,7 @@ export function ProfilePage() {
 
         {activeTab === 'collections' ? (
           <div className={styles.collectionsPanel}>
-            <div className={styles.collectionsHeading}><div><h3>Мои коллекции</h3><p>Собирай работы по темам и настроению.</p></div>{isOwnProfile && <Button onClick={() => setCollectionFormOpen(true)}>＋ Создать коллекцию</Button>}</div>
+            <div className={styles.collectionsHeading}><div><h3>{isOwnProfile ? 'Мои коллекции' : 'Коллекции'}</h3><p>{isOwnProfile ? 'Собирай работы по темам и настроению.' : 'Подборки работ этого автора.'}</p></div>{isOwnProfile && <Button onClick={() => setCollectionFormOpen(true)}>＋ Создать коллекцию</Button>}</div>
             {collectionsLoading ? <div className={styles.empty}><h3>Загружаем коллекции…</h3></div> : <CollectionGrid collections={collections} isOwner={isOwnProfile} emptyTitle={isOwnProfile ? 'Создай первую коллекцию' : 'Публичных коллекций пока нет'} emptyText={isOwnProfile ? 'Добавляй в неё работы, которые хочешь сохранить вместе.' : 'У этого автора пока нет публичных коллекций.'} />}
           </div>
         ) : visibleArtsLoading ? <div className={styles.empty}><h3>Загружаем {activeTab === 'saved' ? 'понравившиеся работы' : 'публикации'}…</h3></div> : visibleArts.length ? (

@@ -35,3 +35,17 @@
 @media (max-width: 640px) { .page { width: min(100% - 28px, 920px); padding-top: 28px; }.form { padding: 22px 18px; }.coverUpload { height: 145px; }.fields, .socialFields { grid-template-columns: 1fr; }.fields .full { grid-column: auto; }.footer { align-items: stretch; flex-direction: column; }.footer > div { justify-content: flex-end; }.footer > p { max-width: none; } }
 
 .profileImageUpload { margin-top: 12px; }
+
+.visibilityToggle { display:flex; align-items:center; justify-content:space-between; gap:14px; margin-top:22px; padding:13px 15px; border:1px solid #e5edf1; border-radius:12px; }
+.visibilityToggle span { display:grid; gap:5px; color:#45677d; font-size:12px; }
+.visibilityToggle small { color:#91a2ac; font-size:11px; font-weight:450; line-height:1.45; }
+.visibilityToggle input, .socialVisibility input { width:17px; height:17px; accent-color:#287fb7; }
+.socialRow { display:grid; grid-template-columns:minmax(130px,.7fr) minmax(180px,1.3fr) auto auto; align-items:end; gap:12px; grid-column:1/-1; padding:14px; border:1px solid #e7eef2; border-radius:12px; }
+.socialRow > label { display:flex; min-width:0; flex-direction:column; gap:7px; color:#526d7e; font-size:12px; font-weight:750; }
+.socialRow select, .socialRow input:not([type="checkbox"]) { width:100%; min-width:0; padding:11px 12px; border:1px solid #e0e8ed; border-radius:10px; outline:none; background:#fbfcfd; color:#34566c; font:inherit; font-size:12px; font-weight:450; }
+.socialVisibility { display:flex; align-items:center; gap:7px; white-space:nowrap; color:#718795; font-size:11px; }
+.removeSocial, .addSocial { min-height:38px; padding:0 12px; border:1px solid #e3eaf0; border-radius:10px; background:#fff; color:#a34f58; font:inherit; font-size:11px; font-weight:750; cursor:pointer; }
+.addSocial { justify-self:start; border-color:#d6e7ef; background:#eff7fa; color:#367da3; }
+.addSocial:disabled { opacity:.5; cursor:not-allowed; }
+.success { padding:12px 14px; border-radius:11px; background:#edf8f1; color:#347b53; font-size:12px; }
+@media(max-width:640px) { .socialRow { grid-template-columns:1fr; }.socialVisibility { padding:4px 0; } }
