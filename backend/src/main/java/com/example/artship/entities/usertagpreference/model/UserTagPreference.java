@@ -30,6 +30,8 @@ public class UserTagPreference {
     public Long getId() { return id; }
     public User getUser() { return user; }
     public Tag getTag() { return tag; }
+    public long getViewScore() { return viewScore; }
+    public long getLikeScore() { return likeScore; }
     public long getScore() { return viewScore + likeScore; }
     public void addView() { viewScore++; updatedAt = LocalDateTime.now(); }
     public void addLike() { likeScore += 5; updatedAt = LocalDateTime.now(); }

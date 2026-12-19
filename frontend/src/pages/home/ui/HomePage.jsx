@@ -78,6 +78,46 @@ export function HomePage() {
 
   useEffect(() => {
     let active = true;
+    if (!user?.id) {
+      setInterests([]);
+      return undefined;
+    }
+
+    recommendationApi.getInterests()
+      .then((result) => {
+        if (!active) return;
+        const sorted = [...result].sort((a, b) => Number(b.score || 0) - Number(a.score || 0));
+        setInterests(sorted);
+
+        if (import.meta.env.DEV) {
+          const rows = sorted.map((item) => ({
+            tag: item.tag,
+            views: Number(item.viewScore || 0),
+            likes: Number(item.likeScore || 0),
+            total: Number(item.score || 0),
+          }));
+          console.groupCollapsed(`[ArtShip recommendations] Интересы пользователя @${user.username || user.id} (ID: ${user.id})`);
+          console.info('Теги и накопленные баллы (просмотр = 1, лайк = 5):');
+          if (rows.length) console.table(rows);
+          else console.info('Пока нет накопленных предпочтений по тегам.');
+          console.info('Всего тегов:', rows.length);
+          console.info('Сумма баллов:', rows.reduce((sum, row) => sum + row.total, 0));
+          console.groupEnd();
+        }
+      })
+      .catch((requestError) => {
+        if (!active) return;
+        setInterests([]);
+        if (import.meta.env.DEV) {
+          console.error('[ArtShip recommendations] Не удалось загрузить интересы пользователя:', requestError);
+        }
+      });
+
+    return () => { active = false; };
+  }, [user?.id]);
+
+  useEffect(() => {
+    let active = true;
     const timer = window.setTimeout(async () => {
       setLoading(true);
       setError('');
@@ -99,23 +139,23 @@ export function HomePage() {
             }
           }
         } else if (user?.id) {
-          if (normalizedQuery) {
-            // Поиск не ограничиваем текущей страницей рекомендаций:
-            // ищем по всем публичным публикациям через API поиска.
-            items = await searchArts(normalizedQuery);
-          } else {
-            // Без поискового запроса сохраняем персональное ранжирование backend.
-            items = await recommendationApi.getRecommendations({ page: 0, size: 40 });
-          }
+          // Персональная лента сохраняет порядок ранжирования backend.
+          items = await recommendationApi.getRecommendations({ page: 0, size: 40 });
           if (!active) return;
+          if (import.meta.env.DEV) {
+            console.info(`[ArtShip recommendations] Получено публикаций для @${user.username || user.id} (ID: ${user.id}): ${items.length}`);
+          }
 
-          recommendationApi.getInterests()
-            .then((result) => {
-              if (active) setInterests(result);
-            })
-            .catch(() => {
-              if (active) setInterests([]);
-            });
+          // Поиск в рекомендациях фильтрует уже ранжированную выборку,
+          // не подменяя её обычной публичной лентой.
+          if (normalizedQuery) {
+            const needle = normalizedQuery.replace(/^#/, '').toLocaleLowerCase();
+            items = items.filter((art) => (
+              String(art.title || '').toLocaleLowerCase().includes(needle)
+              || (art.tags || []).some((tag) => String(tag).toLocaleLowerCase().includes(needle))
+            ));
+          }
+
         } else {
           // Для гостя персональные рекомендации недоступны: показываем общую ленту.
           items = await searchArts(normalizedQuery);

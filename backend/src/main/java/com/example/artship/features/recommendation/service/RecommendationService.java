@@ -66,7 +66,7 @@ public class RecommendationService {
     @Transactional(readOnly = true)
     public List<TagInterestDto> interests(Long userId) {
         return preferences.findPreferencesByUserId(userId).stream()
-                .map(p -> new TagInterestDto(p.getTag().getId(), p.getTag().getName(), p.getScore()))
+                .map(p -> new TagInterestDto(p.getTag().getId(), p.getTag().getName(), p.getViewScore(), p.getLikeScore(), p.getScore()))
                 .toList();
     }
 }
