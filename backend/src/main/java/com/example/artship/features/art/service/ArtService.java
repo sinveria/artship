@@ -11,6 +11,9 @@ import org.springframework.transaction.annotation.Transactional;
 import com.example.artship.entities.art.model.Art;
 import com.example.artship.entities.art.model.ArtStatus;
 import com.example.artship.entities.art.repository.ArtRepository;
+import com.example.artship.entities.collection.repository.CollectionArtRepository;
+import com.example.artship.entities.comment.repository.CommentRepository;
+import com.example.artship.entities.like.repository.LikeRepository;
 import com.example.artship.entities.user.model.User;
 import com.example.artship.entities.user.repository.UserRepository;
 import com.example.artship.features.art.dto.ArtDto;
@@ -25,17 +28,26 @@ public class ArtService {
     private final UserRepository userRepository;
     private final PermissionService permissionService;
     private final StoredImageService storedImageService;
+    private final LikeRepository likeRepository;
+    private final CommentRepository commentRepository;
+    private final CollectionArtRepository collectionArtRepository;
 
     public ArtService(
             ArtRepository artRepository,
             UserRepository userRepository,
             PermissionService permissionService,
-            StoredImageService storedImageService
+            StoredImageService storedImageService,
+            LikeRepository likeRepository,
+            CommentRepository commentRepository,
+            CollectionArtRepository collectionArtRepository
     ) {
         this.artRepository = artRepository;
         this.userRepository = userRepository;
         this.permissionService = permissionService;
         this.storedImageService = storedImageService;
+        this.likeRepository = likeRepository;
+        this.commentRepository = commentRepository;
+        this.collectionArtRepository = collectionArtRepository;
     }
 
     public Art getArtById(Long id) {
@@ -198,6 +210,15 @@ public class ArtService {
     public void deleteArt(Long id) {
         Art art = getArtById(id);
         permissionService.checkArtOwnership(art);
+
+        // Remove dependent rows before deleting the art. The database uses
+        // restrictive foreign keys for these relationships.
+        likeRepository.deleteByArtId(id);
+        commentRepository.detachParentCommentsByArtId(id);
+        commentRepository.deleteAllByArtId(id);
+        collectionArtRepository.deleteByArtId(id);
+        artRepository.deleteTagLinksByArtId(id);
+
         artRepository.delete(art);
     }
 

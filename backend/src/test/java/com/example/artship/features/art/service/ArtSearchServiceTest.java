@@ -17,6 +17,9 @@ import org.springframework.data.domain.PageRequest;
 
 import com.example.artship.entities.art.model.Art;
 import com.example.artship.entities.art.repository.ArtRepository;
+import com.example.artship.entities.collection.repository.CollectionArtRepository;
+import com.example.artship.entities.comment.repository.CommentRepository;
+import com.example.artship.entities.like.repository.LikeRepository;
 import com.example.artship.entities.user.repository.UserRepository;
 import com.example.artship.features.permission.service.PermissionService;
 import com.example.artship.features.storage.service.StoredImageService;
@@ -36,6 +39,15 @@ class ArtSearchServiceTest {
     @Mock
     private StoredImageService storedImageService;
 
+    @Mock
+    private LikeRepository likeRepository;
+
+    @Mock
+    private CommentRepository commentRepository;
+
+    @Mock
+    private CollectionArtRepository collectionArtRepository;
+
     private ArtService artService;
 
     @BeforeEach
@@ -44,7 +56,10 @@ class ArtSearchServiceTest {
                 artRepository,
                 userRepository,
                 permissionService,
-                storedImageService
+                storedImageService,
+                likeRepository,
+                commentRepository,
+                collectionArtRepository
         );
     }
 

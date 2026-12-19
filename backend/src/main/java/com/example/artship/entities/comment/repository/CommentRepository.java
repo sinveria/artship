@@ -6,6 +6,10 @@ import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Repository;
 
 import com.example.artship.entities.comment.model.Comment;
@@ -14,6 +18,20 @@ import com.example.artship.entities.comment.model.Comment;
 public interface CommentRepository extends JpaRepository<Comment, Long> {
 
     List<Comment> findByArtId(Long artId);
+
+    /**
+     * Break self-references first so every comment for an art can be deleted
+     * without violating the parent_comment_id foreign key.
+     */
+    @Modifying
+    @Transactional
+    @Query("UPDATE Comment c SET c.parentComment = null WHERE c.art.id = :artId")
+    void detachParentCommentsByArtId(@Param("artId") Long artId);
+
+    @Modifying
+    @Transactional
+    @Query("DELETE FROM Comment c WHERE c.art.id = :artId")
+    void deleteAllByArtId(@Param("artId") Long artId);
 
     Page<Comment> findByArtId(Long artId, Pageable pageable);
 
