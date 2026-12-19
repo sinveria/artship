@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../../features/auth/model/AuthContext';
 import { getProfileByUsername } from '../../../entities/user/api/userApi';
 import { artApi } from '../../../entities/art/api/artApi';
@@ -19,6 +19,7 @@ function formatNumber(value) {
 export function ProfilePage() {
   const { username = '' } = useParams();
   const { user } = useAuth();
+  const location = useLocation();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedTab = searchParams.get('tab');
@@ -41,6 +42,7 @@ export function ProfilePage() {
   const [collectionFormOpen, setCollectionFormOpen] = useState(false);
 
   const isOwnProfile = Boolean(user && user.username?.toLowerCase() === decodeURIComponent(username).toLowerCase());
+  const isPrivateProfile = Boolean(profile && !isOwnProfile && profile.isPublic === false);
 
   useEffect(() => {
     setActiveTab(tabFromUrl);
@@ -72,6 +74,7 @@ export function ProfilePage() {
         following: user.following || 0,
         joinedAt: user.createdAt,
         isCurrentUser: true,
+        isPublic: user.isPublic ?? true,
       };
       setProfile(ownProfile);
       setLoading(false);
@@ -82,18 +85,33 @@ export function ProfilePage() {
       .then((result) => {
         if (!cancelled) setProfile(result);
       })
-      .catch(() => {
-        if (!cancelled) setProfile(null);
+      .catch((requestError) => {
+        // A user opened from Connections is known to exist. The profile endpoint
+        // intentionally rejects private profiles, so render the private state
+        // instead of treating this known account as a missing user.
+        const connectionUser = location.state?.connectionUser;
+        const cameFromConnections = connectionUser
+          && String(connectionUser.username || '').toLowerCase() === String(username).toLowerCase();
+        if (!cancelled && cameFromConnections && requestError?.response?.status === 400) {
+          setProfile({
+            id: connectionUser.id,
+            username: connectionUser.username,
+            displayName: connectionUser.displayName || connectionUser.username,
+            isPublic: false,
+          });
+        } else if (!cancelled) {
+          setProfile(null);
+        }
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
       });
 
     return () => { cancelled = true; };
-  }, [username, user, isOwnProfile]);
+  }, [username, user, isOwnProfile, location.state]);
 
   useEffect(() => {
-    if (!profile?.id) {
+    if (!profile?.id || (!isOwnProfile && profile.isPublic === false)) {
       setSocialLinks([]);
       return undefined;
     }
@@ -112,7 +130,7 @@ export function ProfilePage() {
 
   useEffect(() => {
     let cancelled = false;
-    if (!user?.id || !profile?.id || isOwnProfile) {
+    if (!user?.id || !profile?.id || isOwnProfile || profile.isPublic === false) {
       setIsFollowing(false);
       return () => { cancelled = true; };
     }
@@ -179,7 +197,7 @@ export function ProfilePage() {
   }
 
   useEffect(() => {
-    if (!profile?.id) {
+    if (!profile?.id || (!isOwnProfile && profile.isPublic === false)) {
       setArts([]);
       return undefined;
     }
@@ -190,10 +208,10 @@ export function ProfilePage() {
       .catch(() => { if (!cancelled) setArts([]); })
       .finally(() => { if (!cancelled) setArtsLoading(false); });
     return () => { cancelled = true; };
-  }, [profile?.id]);
+  }, [profile?.id, profile?.isPublic, isOwnProfile]);
 
   useEffect(() => {
-    if (!profile?.id) { setCollections([]); return undefined; }
+    if (!profile?.id || (!isOwnProfile && profile.isPublic === false)) { setCollections([]); return undefined; }
     let cancelled = false;
     setCollectionsLoading(true);
     collectionApi.getByUser(profile.id)
@@ -201,7 +219,7 @@ export function ProfilePage() {
       .catch(() => { if (!cancelled) setCollections([]); })
       .finally(() => { if (!cancelled) setCollectionsLoading(false); });
     return () => { cancelled = true; };
-  }, [profile?.id]);
+  }, [profile?.id, profile?.isPublic, isOwnProfile]);
 
   useEffect(() => {
     if (!isOwnProfile || !profile?.id) {
@@ -238,7 +256,7 @@ export function ProfilePage() {
   }, [profile?.id, isOwnProfile]);
 
   useEffect(() => {
-    if (!profile?.id) {
+    if (!profile?.id || (!isOwnProfile && profile.isPublic === false)) {
       setFollowCounts({ followers: 0, following: 0 });
       return undefined;
     }
@@ -261,7 +279,7 @@ export function ProfilePage() {
       });
 
     return () => { cancelled = true; };
-  }, [profile?.id, profile?.followers, profile?.following]);
+  }, [profile?.id, profile?.followers, profile?.following, profile?.isPublic, isOwnProfile]);
 
   const visibleArts = activeTab === 'saved' ? likedArts : arts;
   const visibleArtsLoading = activeTab === 'saved' ? likedArtsLoading : artsLoading;
@@ -277,6 +295,20 @@ export function ProfilePage() {
         <h1>Профиль не найден</h1>
         <p>Проверь имя пользователя или вернись к ленте.</p>
         <Button as={Link} to="/">На главную</Button>
+      </main>
+    );
+  }
+
+  if (isPrivateProfile) {
+    return (
+      <main className={styles.page}>
+        <section className={styles.privateProfile} aria-labelledby="private-profile-title">
+          <div className={styles.privateProfileIcon} aria-hidden="true">⌑</div>
+          <p className={styles.eyebrow}>ЗАКРЫТЫЙ ПРОФИЛЬ</p>
+          <h1 id="private-profile-title">Профиль данного пользователя скрыт</h1>
+          <p>Пользователь ограничил доступ к своей странице. Информация профиля, ссылки и галерея работ недоступны.</p>
+          <Button as={Link} to="/">На главную</Button>
+        </section>
       </main>
     );
   }

@@ -92,7 +92,7 @@ public class UserController {
                 && principal.getName().equals(user.getUsername());
 
         if (!Boolean.TRUE.equals(user.getIsPublic()) && !isOwner) {
-            return ResponseEntity.notFound().build();
+            return ResponseEntity.ok(toPrivateProfileDto(user));
         }
 
         return ResponseEntity.ok(toPublicDto(user));
@@ -115,7 +115,7 @@ public class UserController {
                 && principal.getName().equals(user.getUsername());
 
         if (!Boolean.TRUE.equals(user.getIsPublic()) && !isOwner) {
-            return ResponseEntity.notFound().build();
+            return ResponseEntity.ok(toPrivateProfileDto(user));
         }
 
         return ResponseEntity.ok(toPublicDto(user));
@@ -166,6 +166,18 @@ public class UserController {
     private UserDto toPublicDto(User user) {
         UserDto dto = userMapper.toDto(user);
         dto.setEmail(null);
+        return dto;
+    }
+
+    /**
+     * Returns only the minimum identity and privacy fields needed to render
+     * the private-profile state. Profile content and personal data are omitted.
+     */
+    private UserDto toPrivateProfileDto(User user) {
+        UserDto dto = new UserDto();
+        dto.setId(user.getId());
+        dto.setUsername(user.getUsername());
+        dto.setIsPublic(false);
         return dto;
     }
 

@@ -8,6 +8,7 @@ public class UserFollowInfoDto {
     private String username;
     private String displayName;
     private String avatarUrl;
+    private Boolean isPublic;
 
     public UserFollowInfoDto() {
     }
@@ -21,6 +22,7 @@ public class UserFollowInfoDto {
         this.username = user.getUsername();
         this.displayName = user.getDisplayName();
         this.avatarUrl = user.getAvatarUrl();
+        this.isPublic = user.getIsPublic();
     }
 
     public Long getId() {
@@ -53,5 +55,13 @@ public class UserFollowInfoDto {
 
     public void setAvatarUrl(String avatarUrl) {
         this.avatarUrl = avatarUrl;
+    }
+
+    public Boolean getIsPublic() {
+        return isPublic;
+    }
+
+    public void setIsPublic(Boolean isPublic) {
+        this.isPublic = isPublic;
     }
 }

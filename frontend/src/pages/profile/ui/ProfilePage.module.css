@@ -81,3 +81,10 @@
 @media(max-width:600px){.collectionsHeading{align-items:flex-start;flex-direction:column}}
 .socialLinks a { gap: 7px; }
 .privateSocial { padding: 2px 6px; border-radius: 999px; background: #f3e9e9; color: #a45b62; font-size: 9px; font-weight: 700; }
+
+
+.privateProfile { min-height: 430px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 48px 24px; border: 1px solid #e6edf1; border-radius: 26px; background: linear-gradient(135deg, #f1f8fa, #fbf5f0); text-align: center; box-shadow: 0 12px 36px #23465f0a; }
+.privateProfileIcon { display: grid; width: 68px; height: 68px; place-items: center; margin-bottom: 20px; border: 1px solid #dcebf2; border-radius: 22px; background: #fff; color: #438bb5; font-size: 38px; }
+.privateProfile .eyebrow { margin-bottom: 10px; }
+.privateProfile h1 { max-width: 620px; margin: 0; color: #29485f; font-size: clamp(23px, 3vw, 30px); letter-spacing: -.7px; }
+.privateProfile p:not(.eyebrow) { max-width: 520px; margin: 12px 0 22px; color: #7d909c; font-size: 14px; line-height: 1.65; }

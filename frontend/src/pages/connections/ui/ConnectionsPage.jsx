@@ -234,7 +234,7 @@ export function ConnectionsPage() {
 
                 return (
                   <article className={styles.person} key={id}>
-                    <Link to={`/profile/${encodeURIComponent(person.username)}`} className={styles.personLink}>
+                    <Link to={`/profile/${encodeURIComponent(person.username)}`} state={{ connectionUser: { id: person.id, username: person.username, displayName: person.displayName || person.username } }} className={styles.personLink}>
                       <Avatar
                         src={getStorageImageUrl(person.avatarUrl || person.avatarKey || person.avatar || '')}
                         name={person.displayName || person.username}
