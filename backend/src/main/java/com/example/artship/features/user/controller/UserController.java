@@ -3,22 +3,12 @@ package com.example.artship.features.user.controller;
 import java.security.Principal;
 import java.util.Optional;
 
-import jakarta.validation.Valid;
-
-import com.example.artship.entities.user.model.User;
-import com.example.artship.features.user.dto.UpdateProfileRequest;
-import com.example.artship.features.user.dto.UserDto;
-import com.example.artship.features.user.mapper.UserMapper;
-import com.example.artship.features.user.service.UserService;
-
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
-
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -26,6 +16,14 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import com.example.artship.entities.user.model.User;
+import com.example.artship.features.user.dto.UpdateProfileRequest;
+import com.example.artship.features.user.dto.UserDto;
+import com.example.artship.features.user.mapper.UserMapper;
+import com.example.artship.features.user.service.UserService;
+
+import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api/users")
@@ -79,31 +77,48 @@ public class UserController {
 
     @GetMapping("/{id}")
     public ResponseEntity<UserDto> getUserById(
-            @PathVariable Long id
+            @PathVariable Long id,
+            Principal principal
     ) {
         Optional<User> userOptional = userService.findById(id);
 
-        if (userOptional.isEmpty()
-                || !Boolean.TRUE.equals(userOptional.get().getIsPublic())) {
+        if (userOptional.isEmpty()) {
             return ResponseEntity.notFound().build();
         }
 
-        return ResponseEntity.ok(toPublicDto(userOptional.get()));
+        User user = userOptional.get();
+        boolean isOwner = principal != null
+                && principal.getName() != null
+                && principal.getName().equals(user.getUsername());
+
+        if (!Boolean.TRUE.equals(user.getIsPublic()) && !isOwner) {
+            return ResponseEntity.notFound().build();
+        }
+
+        return ResponseEntity.ok(toPublicDto(user));
     }
 
     @GetMapping("/username/{username}")
     public ResponseEntity<UserDto> getUserByUsername(
-            @PathVariable String username
+            @PathVariable String username,
+            Principal principal
     ) {
-        Optional<User> userOptional
-                = userService.findByUsername(username);
+        Optional<User> userOptional = userService.findByUsername(username);
 
-        if (userOptional.isEmpty()
-                || !Boolean.TRUE.equals(userOptional.get().getIsPublic())) {
+        if (userOptional.isEmpty()) {
             return ResponseEntity.notFound().build();
         }
 
-        return ResponseEntity.ok(toPublicDto(userOptional.get()));
+        User user = userOptional.get();
+        boolean isOwner = principal != null
+                && principal.getName() != null
+                && principal.getName().equals(user.getUsername());
+
+        if (!Boolean.TRUE.equals(user.getIsPublic()) && !isOwner) {
+            return ResponseEntity.notFound().build();
+        }
+
+        return ResponseEntity.ok(toPublicDto(user));
     }
 
     @GetMapping("/search")
@@ -150,9 +165,7 @@ public class UserController {
 
     private UserDto toPublicDto(User user) {
         UserDto dto = userMapper.toDto(user);
-
         dto.setEmail(null);
-
         return dto;
     }
 

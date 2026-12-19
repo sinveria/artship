@@ -17,6 +17,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -25,6 +26,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.security.access.AccessDeniedException;
 
 import com.example.artship.entities.art.model.Art;
 import com.example.artship.entities.art.model.ArtStatus;
@@ -35,6 +37,7 @@ import com.example.artship.entities.collection.repository.CollectionArtRepositor
 import com.example.artship.entities.collection.repository.CollectionRepository;
 import com.example.artship.features.collection.dto.CollectionArtDto;
 import com.example.artship.features.collection.mapper.CollectionArtMapper;
+import com.example.artship.features.permission.service.PermissionService;
 
 @ExtendWith(MockitoExtension.class)
 class CollectionArtServiceTest {
@@ -50,6 +53,9 @@ class CollectionArtServiceTest {
 
     @Mock
     private CollectionArtMapper collectionArtMapper;
+
+    @Mock
+    private PermissionService permissionService;
 
     @InjectMocks
     private CollectionArtService collectionArtService;
@@ -70,15 +76,24 @@ class CollectionArtServiceTest {
         collectionArtDto.setArtId(1L);
     }
 
+    private void prepareCollection(Long collectionId) {
+        when(collectionRepository.findById(collectionId))
+                .thenReturn(Optional.of(collection));
+    }
+
+    private void prepareArt(Long artId) {
+        when(artRepository.findById(artId))
+                .thenReturn(Optional.of(art));
+    }
+
+    // ---------------------------------------------------------
+    // ADD ART
+    // ---------------------------------------------------------
     @Test
     void addArtToCollectionShouldSaveAndReturnDto() {
-        when(collectionRepository.findById(1L))
-                .thenReturn(Optional.of(collection));
+        prepareCollection(1L);
+        prepareArt(1L);
 
-        when(artRepository.findById(1L))
-                .thenReturn(Optional.of(art));
-
-        when(art.getIsPublicFlag()).thenReturn(true);
         when(art.getStatus()).thenReturn(ArtStatus.ACTIVE);
         when(collection.getCoverImageUrl()).thenReturn(null);
         when(art.getImageUrl()).thenReturn("image.jpg");
@@ -100,6 +115,8 @@ class CollectionArtServiceTest {
         assertEquals(1L, result.getCollectionId());
         assertEquals(1L, result.getArtId());
 
+        verify(permissionService).checkCollectionOwnership(collection);
+        verify(permissionService).checkArtViewAccess(art);
         verify(collectionArtRepository).save(any(CollectionArt.class));
         verify(collectionRepository).save(collection);
     }
@@ -120,8 +137,7 @@ class CollectionArtServiceTest {
 
     @Test
     void addArtToCollectionShouldThrowWhenArtNotFound() {
-        when(collectionRepository.findById(1L))
-                .thenReturn(Optional.of(collection));
+        prepareCollection(1L);
 
         when(artRepository.findById(999L))
                 .thenReturn(Optional.empty());
@@ -131,24 +147,27 @@ class CollectionArtServiceTest {
                 () -> collectionArtService.addArtToCollection(1L, 999L)
         );
 
+        verify(permissionService).checkCollectionOwnership(collection);
         verify(collectionArtRepository, never())
                 .save(any(CollectionArt.class));
     }
 
     @Test
     void addArtToCollectionShouldRejectPrivateArt() {
-        when(collectionRepository.findById(1L))
-                .thenReturn(Optional.of(collection));
+        prepareCollection(1L);
+        prepareArt(1L);
 
-        when(artRepository.findById(1L))
-                .thenReturn(Optional.of(art));
-
-        when(art.getIsPublicFlag()).thenReturn(false);
+        doThrow(new AccessDeniedException("Private art"))
+                .when(permissionService)
+                .checkArtViewAccess(art);
 
         assertThrows(
-                IllegalArgumentException.class,
+                AccessDeniedException.class,
                 () -> collectionArtService.addArtToCollection(1L, 1L)
         );
+
+        verify(permissionService).checkCollectionOwnership(collection);
+        verify(permissionService).checkArtViewAccess(art);
 
         verify(collectionArtRepository, never())
                 .save(any(CollectionArt.class));
@@ -156,13 +175,9 @@ class CollectionArtServiceTest {
 
     @Test
     void addArtToCollectionShouldRejectInactiveArt() {
-        when(collectionRepository.findById(1L))
-                .thenReturn(Optional.of(collection));
+        prepareCollection(1L);
+        prepareArt(1L);
 
-        when(artRepository.findById(1L))
-                .thenReturn(Optional.of(art));
-
-        when(art.getIsPublicFlag()).thenReturn(true);
         when(art.getStatus()).thenReturn(ArtStatus.HIDDEN);
 
         assertThrows(
@@ -170,19 +185,18 @@ class CollectionArtServiceTest {
                 () -> collectionArtService.addArtToCollection(1L, 1L)
         );
 
+        verify(permissionService).checkCollectionOwnership(collection);
+        verify(permissionService).checkArtViewAccess(art);
+
         verify(collectionArtRepository, never())
                 .save(any(CollectionArt.class));
     }
 
     @Test
     void addArtToCollectionShouldRejectDuplicateArt() {
-        when(collectionRepository.findById(1L))
-                .thenReturn(Optional.of(collection));
+        prepareCollection(1L);
+        prepareArt(1L);
 
-        when(artRepository.findById(1L))
-                .thenReturn(Optional.of(art));
-
-        when(art.getIsPublicFlag()).thenReturn(true);
         when(art.getStatus()).thenReturn(ArtStatus.ACTIVE);
 
         when(collectionArtRepository.existsByCollectionIdAndArtId(
@@ -194,20 +208,22 @@ class CollectionArtServiceTest {
                 () -> collectionArtService.addArtToCollection(1L, 1L)
         );
 
+        verify(permissionService).checkCollectionOwnership(collection);
+        verify(permissionService).checkArtViewAccess(art);
+
         verify(collectionArtRepository, never())
                 .save(any(CollectionArt.class));
     }
 
+    // ---------------------------------------------------------
+    // REMOVE ART
+    // ---------------------------------------------------------
     @Test
-    void removeArtFromCollectionShouldDeleteArtAndUpdateCover()
-            throws Exception {
+    void removeArtFromCollectionShouldDeleteArtAndUpdateCover() {
+        prepareCollection(1L);
 
-        when(collectionArtRepository.existsByCollectionIdAndArtId(
-                1L, 1L
-        )).thenReturn(true);
-
-        when(collectionRepository.findById(1L))
-                .thenReturn(Optional.of(collection));
+        when(collectionArtRepository.existsByCollectionIdAndArtId(1L, 1L))
+                .thenReturn(true);
 
         when(collection.getCoverImageUrl()).thenReturn("old-cover.jpg");
 
@@ -215,6 +231,8 @@ class CollectionArtServiceTest {
                 .thenReturn(Collections.emptyList());
 
         collectionArtService.removeArtFromCollection(1L, 1L);
+
+        verify(permissionService).checkCollectionOwnership(collection);
 
         verify(collectionArtRepository)
                 .deleteByCollectionIdAndArtId(1L, 1L);
@@ -225,29 +243,40 @@ class CollectionArtServiceTest {
 
     @Test
     void removeArtFromCollectionShouldDoNothingWhenArtMissing() {
+        prepareCollection(1L);
+
         when(collectionArtRepository.existsByCollectionIdAndArtId(
                 1L, 999L
         )).thenReturn(false);
 
         collectionArtService.removeArtFromCollection(1L, 999L);
 
+        verify(permissionService).checkCollectionOwnership(collection);
+
         verify(collectionArtRepository, never())
                 .deleteByCollectionIdAndArtId(anyLong(), anyLong());
 
-        verify(collectionRepository, never()).save(any(Collection.class));
+        verify(collectionRepository, never())
+                .save(any(Collection.class));
     }
 
+    // ---------------------------------------------------------
+    // REMOVE ALL ARTS
+    // ---------------------------------------------------------
     @Test
     void removeAllArtsFromCollectionShouldDeleteAllArts() {
-        when(collectionRepository.findById(1L))
-                .thenReturn(Optional.of(collection));
+        prepareCollection(1L);
 
         when(collectionArtRepository.countByCollectionId(1L))
                 .thenReturn(3L);
 
         collectionArtService.removeAllArtsFromCollection(1L);
 
-        verify(collectionArtRepository).deleteByCollectionId(1L);
+        verify(permissionService).checkCollectionOwnership(collection);
+
+        verify(collectionArtRepository)
+                .deleteByCollectionId(1L);
+
         verify(collection).setCoverImageUrl(null);
         verify(collectionRepository).save(collection);
     }
@@ -266,8 +295,13 @@ class CollectionArtServiceTest {
                 .deleteByCollectionId(anyLong());
     }
 
+    // ---------------------------------------------------------
+    // GET ARTS BY COLLECTION
+    // ---------------------------------------------------------
     @Test
     void getArtsByCollectionIdShouldReturnEmptyPage() {
+        prepareCollection(1L);
+
         Page<CollectionArt> page = new PageImpl<>(
                 Collections.emptyList(),
                 PageRequest.of(0, 10),
@@ -288,10 +322,41 @@ class CollectionArtServiceTest {
         assertNotNull(result);
         assertTrue(result.isEmpty());
         assertEquals(0, result.getTotalElements());
+
+        verify(permissionService).checkCollectionViewAccess(collection);
     }
 
     @Test
+    void getArtsByCollectionIdShouldRejectPrivateCollectionForUnauthorizedUser() {
+        prepareCollection(1L);
+
+        doThrow(new AccessDeniedException("Private collection"))
+                .when(permissionService)
+                .checkCollectionViewAccess(collection);
+
+        assertThrows(
+                AccessDeniedException.class,
+                () -> collectionArtService.getArtsByCollectionId(
+                        1L,
+                        PageRequest.of(0, 10)
+                )
+        );
+
+        verify(collectionArtRepository, never())
+                .findByCollectionIdAndArtStatus(
+                        eq(1L),
+                        eq(ArtStatus.ACTIVE),
+                        any()
+                );
+    }
+
+    // ---------------------------------------------------------
+    // GET COLLECTIONS BY ART
+    // ---------------------------------------------------------
+    @Test
     void getCollectionsByArtIdShouldReturnPage() {
+        prepareArt(1L);
+
         Page<CollectionArt> page = new PageImpl<>(
                 Collections.emptyList(),
                 PageRequest.of(0, 10),
@@ -309,10 +374,31 @@ class CollectionArtServiceTest {
 
         assertNotNull(result);
         assertTrue(result.isEmpty());
+
+        verify(permissionService).checkArtViewAccess(art);
     }
 
     @Test
+    void getCollectionsByArtIdShouldThrowWhenArtMissing() {
+        when(artRepository.findById(1L))
+                .thenReturn(Optional.empty());
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> collectionArtService.getCollectionsByArtId(
+                        1L,
+                        PageRequest.of(0, 10)
+                )
+        );
+    }
+
+    // ---------------------------------------------------------
+    // GET COLLECTION ART DTOs
+    // ---------------------------------------------------------
+    @Test
     void getCollectionArtDtosByCollectionIdShouldReturnPage() {
+        prepareCollection(1L);
+
         Page<CollectionArt> page = new PageImpl<>(
                 Collections.emptyList(),
                 PageRequest.of(0, 10),
@@ -330,10 +416,14 @@ class CollectionArtServiceTest {
 
         assertNotNull(result);
         assertTrue(result.isEmpty());
+
+        verify(permissionService).checkCollectionViewAccess(collection);
     }
 
     @Test
     void getAllArtsByCollectionIdShouldReturnEmptyList() {
+        prepareCollection(1L);
+
         when(collectionArtRepository.findByCollectionId(1L))
                 .thenReturn(Collections.emptyList());
 
@@ -342,25 +432,30 @@ class CollectionArtServiceTest {
 
         assertNotNull(result);
         assertTrue(result.isEmpty());
+
+        verify(permissionService).checkCollectionViewAccess(collection);
     }
 
     @Test
     void getCollectionsByArtIdShouldReturnList() {
-        when(collectionArtRepository.findByArtId(1L))
-                .thenReturn(List.of(collectionArt));
+        prepareArt(1L);
 
-        when(collectionArtMapper.toDtos(List.of(collectionArt)))
-                .thenReturn(List.of(collectionArtDto));
+        when(collectionArtRepository.findByArtId(1L))
+                .thenReturn(Collections.emptyList());
 
         List<CollectionArtDto> result
                 = collectionArtService.getCollectionsByArtId(1L);
 
-        assertEquals(1, result.size());
-        assertEquals(1L, result.get(0).getArtId());
+        assertNotNull(result);
+        assertTrue(result.isEmpty());
+
+        verify(permissionService).checkArtViewAccess(art);
     }
 
     @Test
     void getCollectionArtDtosByCollectionIdShouldReturnList() {
+        prepareCollection(1L);
+
         when(collectionArtRepository.findByCollectionId(1L))
                 .thenReturn(List.of(collectionArt));
 
@@ -372,22 +467,34 @@ class CollectionArtServiceTest {
 
         assertEquals(1, result.size());
         assertEquals(1L, result.get(0).getCollectionId());
+
+        verify(permissionService).checkCollectionViewAccess(collection);
     }
 
+    // ---------------------------------------------------------
+    // COUNT / EXISTS
+    // ---------------------------------------------------------
     @Test
     void getArtCountByCollectionIdShouldReturnCount() {
+        prepareCollection(1L);
+
         when(collectionArtRepository.countByCollectionIdAndArtStatus(
-                1L, ArtStatus.ACTIVE
+                1L,
+                ArtStatus.ACTIVE
         )).thenReturn(5L);
 
         Long result
                 = collectionArtService.getArtCountByCollectionId(1L);
 
         assertEquals(5L, result);
+
+        verify(permissionService).checkCollectionViewAccess(collection);
     }
 
     @Test
     void existsByCollectionIdAndArtIdShouldReturnTrue() {
+        prepareCollection(1L);
+
         when(collectionArtRepository.existsByCollectionIdAndArtId(
                 1L, 1L
         )).thenReturn(true);
@@ -395,10 +502,14 @@ class CollectionArtServiceTest {
         assertTrue(
                 collectionArtService.existsByCollectionIdAndArtId(1L, 1L)
         );
+
+        verify(permissionService).checkCollectionViewAccess(collection);
     }
 
     @Test
     void existsByCollectionIdAndArtIdShouldReturnFalse() {
+        prepareCollection(1L);
+
         when(collectionArtRepository.existsByCollectionIdAndArtId(
                 1L, 2L
         )).thenReturn(false);
@@ -406,19 +517,22 @@ class CollectionArtServiceTest {
         assertFalse(
                 collectionArtService.existsByCollectionIdAndArtId(1L, 2L)
         );
+
+        verify(permissionService).checkCollectionViewAccess(collection);
     }
 
+    // ---------------------------------------------------------
+    // COPY ART
+    // ---------------------------------------------------------
     @Test
     void copyArtToCollectionShouldDelegateToAddArt() {
-        when(collectionRepository.findById(1L))
-                .thenReturn(Optional.of(collection));
+        prepareCollection(1L);
+        prepareArt(1L);
 
-        when(artRepository.findById(1L))
-                .thenReturn(Optional.of(art));
-
-        when(art.getIsPublicFlag()).thenReturn(true);
         when(art.getStatus()).thenReturn(ArtStatus.ACTIVE);
-        when(collection.getCoverImageUrl()).thenReturn("existing-cover.jpg");
+
+        when(collection.getCoverImageUrl())
+                .thenReturn("existing-cover.jpg");
 
         when(collectionArtRepository.existsByCollectionIdAndArtId(
                 1L, 1L
@@ -434,15 +548,25 @@ class CollectionArtServiceTest {
                 = collectionArtService.copyArtToCollection(1L, 1L);
 
         assertNotNull(result);
-        verify(collectionArtRepository).save(any(CollectionArt.class));
+
+        verify(permissionService).checkCollectionOwnership(collection);
+        verify(permissionService).checkArtViewAccess(art);
+
+        verify(collectionArtRepository)
+                .save(any(CollectionArt.class));
     }
 
+    // ---------------------------------------------------------
+    // MOVE ART
+    // ---------------------------------------------------------
     @Test
     void moveArtBetweenCollectionsShouldRejectSameCollection() {
         assertThrows(
                 IllegalArgumentException.class,
                 () -> collectionArtService.moveArtBetweenCollections(
-                        1L, 1L, 1L
+                        1L,
+                        1L,
+                        1L
                 )
         );
 
@@ -452,11 +576,9 @@ class CollectionArtServiceTest {
 
     @Test
     void moveArtBetweenCollectionsShouldRejectMissingSourceArt() {
-        when(collectionRepository.findById(1L))
-                .thenReturn(Optional.of(collection));
-
-        when(collectionRepository.findById(2L))
-                .thenReturn(Optional.of(collection));
+        prepareCollection(1L);
+        prepareCollection(2L);
+        prepareArt(1L);
 
         when(collectionArtRepository.existsByCollectionIdAndArtId(
                 1L, 1L
@@ -465,9 +587,15 @@ class CollectionArtServiceTest {
         assertThrows(
                 IllegalArgumentException.class,
                 () -> collectionArtService.moveArtBetweenCollections(
-                        1L, 1L, 2L
+                        1L,
+                        1L,
+                        2L
                 )
         );
+
+        verify(permissionService, org.mockito.Mockito.times(2))
+                .checkCollectionOwnership(collection);
+        verify(permissionService).checkArtViewAccess(art);
 
         verify(collectionArtRepository, never())
                 .deleteByCollectionIdAndArtId(anyLong(), anyLong());

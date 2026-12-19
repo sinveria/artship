@@ -21,29 +21,33 @@ import com.example.artship.entities.collection.repository.CollectionRepository;
 import com.example.artship.features.art.dto.ArtDto;
 import com.example.artship.features.collection.dto.CollectionArtDto;
 import com.example.artship.features.collection.mapper.CollectionArtMapper;
+import com.example.artship.features.permission.service.PermissionService;
 
 @Service
 @Transactional
 public class CollectionArtService {
 
-    private static final Logger log =
-            LoggerFactory.getLogger(CollectionArtService.class);
+    private static final Logger log
+            = LoggerFactory.getLogger(CollectionArtService.class);
 
     private final CollectionArtRepository collectionArtRepository;
     private final CollectionRepository collectionRepository;
     private final ArtRepository artRepository;
     private final CollectionArtMapper collectionArtMapper;
+    private final PermissionService permissionService;
 
     public CollectionArtService(
             CollectionArtRepository collectionArtRepository,
             CollectionRepository collectionRepository,
             ArtRepository artRepository,
-            CollectionArtMapper collectionArtMapper
+            CollectionArtMapper collectionArtMapper,
+            PermissionService permissionService
     ) {
         this.collectionArtRepository = collectionArtRepository;
         this.collectionRepository = collectionRepository;
         this.artRepository = artRepository;
         this.collectionArtMapper = collectionArtMapper;
+        this.permissionService = permissionService;
     }
 
     public CollectionArtDto addArtToCollection(
@@ -57,26 +61,18 @@ public class CollectionArtService {
         );
 
         Collection collection = findCollection(collectionId);
+        permissionService.checkCollectionOwnership(collection);
+
         Art art = findArt(artId);
 
-        boolean isPublic = Boolean.TRUE.equals(art.getIsPublicFlag());
-
-        boolean isAuthor = art.getAuthor() != null
-                && art.getAuthor().getId() != null
-                && art.getAuthor().getId().equals(
-                        collection.getUser().getId()
-                );
-
-        if (!isPublic && !isAuthor) {
-            throw new IllegalArgumentException(
-                    "Нельзя добавить приватное произведение в эту коллекцию"
-            );
-        }
+        // Публичный арт можно добавить в свою коллекцию.
+        // Приватный арт можно добавить только его владельцу.
+        permissionService.checkArtViewAccess(art);
 
         if (art.getStatus() != ArtStatus.ACTIVE) {
             throw new IllegalArgumentException(
                     "Нельзя добавить произведение со статусом: "
-                            + art.getStatus()
+                    + art.getStatus()
             );
         }
 
@@ -89,22 +85,16 @@ public class CollectionArtService {
             );
         }
 
-        CollectionArt collectionArt =
-                new CollectionArt(collection, art);
+        CollectionArt collectionArt
+                = new CollectionArt(collection, art);
 
-        CollectionArt savedCollectionArt =
-                collectionArtRepository.save(collectionArt);
+        CollectionArt savedCollectionArt
+                = collectionArtRepository.save(collectionArt);
 
         if (collection.getCoverImageUrl() == null
                 || collection.getCoverImageUrl().isEmpty()) {
-
             collection.setCoverImageUrl(art.getImageUrl());
             collectionRepository.save(collection);
-
-            log.info(
-                    "Set cover image for collection {}",
-                    collectionId
-            );
         }
 
         return collectionArtMapper.toDto(savedCollectionArt);
@@ -114,21 +104,13 @@ public class CollectionArtService {
             Long collectionId,
             Long artId
     ) {
-        log.info(
-                "Removing art {} from collection {}",
-                artId,
-                collectionId
-        );
+        Collection collection = findCollection(collectionId);
+        permissionService.checkCollectionOwnership(collection);
 
         if (!collectionArtRepository.existsByCollectionIdAndArtId(
                 collectionId,
                 artId
         )) {
-            log.warn(
-                    "Art {} not found in collection {}",
-                    artId,
-                    collectionId
-            );
             return;
         }
 
@@ -141,12 +123,8 @@ public class CollectionArtService {
     }
 
     public void removeAllArtsFromCollection(Long collectionId) {
-        log.info(
-                "Removing all arts from collection {}",
-                collectionId
-        );
-
         Collection collection = findCollection(collectionId);
+        permissionService.checkCollectionOwnership(collection);
 
         Long count = collectionArtRepository.countByCollectionId(
                 collectionId
@@ -171,17 +149,14 @@ public class CollectionArtService {
             return;
         }
 
-        List<CollectionArt> arts =
-                collectionArtRepository.findByCollectionId(collectionId);
+        List<CollectionArt> arts
+                = collectionArtRepository.findByCollectionId(collectionId);
 
         if (arts.isEmpty()) {
             collection.setCoverImageUrl(null);
         } else {
             String newCoverUrl = arts.get(0).getArt().getImageUrl();
-
-            if (!newCoverUrl.equals(collection.getCoverImageUrl())) {
-                collection.setCoverImageUrl(newCoverUrl);
-            }
+            collection.setCoverImageUrl(newCoverUrl);
         }
 
         collectionRepository.save(collection);
@@ -192,8 +167,11 @@ public class CollectionArtService {
             Long collectionId,
             Pageable pageable
     ) {
-        Page<CollectionArt> collectionArtsPage =
-                collectionArtRepository.findByCollectionIdAndArtStatus(
+        Collection collection = findCollection(collectionId);
+        permissionService.checkCollectionViewAccess(collection);
+
+        Page<CollectionArt> collectionArtsPage
+                = collectionArtRepository.findByCollectionIdAndArtStatus(
                         collectionId,
                         ArtStatus.ACTIVE,
                         pageable
@@ -218,10 +196,26 @@ public class CollectionArtService {
             Long artId,
             Pageable pageable
     ) {
-        Page<CollectionArt> page =
-                collectionArtRepository.findByArtId(artId, pageable);
+        Art art = findArt(artId);
+        permissionService.checkArtViewAccess(art);
 
-        return page.map(collectionArtMapper::toDto);
+        Page<CollectionArt> page
+                = collectionArtRepository.findByArtId(artId, pageable);
+
+        List<CollectionArtDto> visible = page.getContent()
+                .stream()
+                .filter(relation -> relation.getCollection() != null)
+                .filter(relation -> {
+                    Collection collection = relation.getCollection();
+                    return Boolean.TRUE.equals(collection.getIsPublic())
+                            || permissionService.isCurrentUser(
+                                    collection.getUser()
+                            );
+                })
+                .map(collectionArtMapper::toDto)
+                .toList();
+
+        return new PageImpl<>(visible, pageable, visible.size());
     }
 
     @Transactional(readOnly = true)
@@ -229,8 +223,11 @@ public class CollectionArtService {
             Long collectionId,
             Pageable pageable
     ) {
-        Page<CollectionArt> page =
-                collectionArtRepository.findByCollectionId(
+        Collection collection = findCollection(collectionId);
+        permissionService.checkCollectionViewAccess(collection);
+
+        Page<CollectionArt> page
+                = collectionArtRepository.findByCollectionId(
                         collectionId,
                         pageable
                 );
@@ -240,8 +237,11 @@ public class CollectionArtService {
 
     @Transactional(readOnly = true)
     public List<ArtDto> getAllArtsByCollectionId(Long collectionId) {
-        List<CollectionArt> collectionArts =
-                collectionArtRepository.findByCollectionId(collectionId);
+        Collection collection = findCollection(collectionId);
+        permissionService.checkCollectionViewAccess(collection);
+
+        List<CollectionArt> collectionArts
+                = collectionArtRepository.findByCollectionId(collectionId);
 
         if (collectionArts == null || collectionArts.isEmpty()) {
             return Collections.emptyList();
@@ -249,9 +249,9 @@ public class CollectionArtService {
 
         return collectionArts.stream()
                 .map(CollectionArt::getArt)
-                .filter(art ->
-                        art != null
-                                && art.getStatus() == ArtStatus.ACTIVE
+                .filter(art
+                        -> art != null
+                        && art.getStatus() == ArtStatus.ACTIVE
                 )
                 .map(ArtDto::new)
                 .toList();
@@ -259,8 +259,21 @@ public class CollectionArtService {
 
     @Transactional(readOnly = true)
     public List<CollectionArtDto> getCollectionsByArtId(Long artId) {
+        Art art = findArt(artId);
+        permissionService.checkArtViewAccess(art);
+
         return collectionArtMapper.toDtos(
                 collectionArtRepository.findByArtId(artId)
+                        .stream()
+                        .filter(relation -> relation.getCollection() != null)
+                        .filter(relation -> {
+                            Collection collection = relation.getCollection();
+                            return Boolean.TRUE.equals(collection.getIsPublic())
+                                    || permissionService.isCurrentUser(
+                                            collection.getUser()
+                                    );
+                        })
+                        .toList()
         );
     }
 
@@ -268,6 +281,9 @@ public class CollectionArtService {
     public List<CollectionArtDto> getCollectionArtDtosByCollectionId(
             Long collectionId
     ) {
+        Collection collection = findCollection(collectionId);
+        permissionService.checkCollectionViewAccess(collection);
+
         return collectionArtMapper.toDtos(
                 collectionArtRepository.findByCollectionId(collectionId)
         );
@@ -275,6 +291,9 @@ public class CollectionArtService {
 
     @Transactional(readOnly = true)
     public Long getArtCountByCollectionId(Long collectionId) {
+        Collection collection = findCollection(collectionId);
+        permissionService.checkCollectionViewAccess(collection);
+
         return collectionArtRepository.countByCollectionIdAndArtStatus(
                 collectionId,
                 ArtStatus.ACTIVE
@@ -286,6 +305,9 @@ public class CollectionArtService {
             Long collectionId,
             Long artId
     ) {
+        Collection collection = findCollection(collectionId);
+        permissionService.checkCollectionViewAccess(collection);
+
         return collectionArtRepository.existsByCollectionIdAndArtId(
                 collectionId,
                 artId
@@ -303,8 +325,14 @@ public class CollectionArtService {
             );
         }
 
-        findCollection(fromCollectionId);
-        findCollection(toCollectionId);
+        Collection fromCollection = findCollection(fromCollectionId);
+        Collection toCollection = findCollection(toCollectionId);
+
+        permissionService.checkCollectionOwnership(fromCollection);
+        permissionService.checkCollectionOwnership(toCollection);
+
+        Art art = findArt(artId);
+        permissionService.checkArtViewAccess(art);
 
         if (!collectionArtRepository.existsByCollectionIdAndArtId(
                 fromCollectionId,
@@ -343,8 +371,8 @@ public class CollectionArtService {
 
     private Collection findCollection(Long collectionId) {
         return collectionRepository.findById(collectionId)
-                .orElseThrow(() ->
-                        new IllegalArgumentException(
+                .orElseThrow(()
+                        -> new IllegalArgumentException(
                                 "Коллекция не найдена: " + collectionId
                         )
                 );
@@ -352,8 +380,8 @@ public class CollectionArtService {
 
     private Art findArt(Long artId) {
         return artRepository.findById(artId)
-                .orElseThrow(() ->
-                        new IllegalArgumentException(
+                .orElseThrow(()
+                        -> new IllegalArgumentException(
                                 "Произведение не найдено: " + artId
                         )
                 );

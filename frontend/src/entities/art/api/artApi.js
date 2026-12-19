@@ -5,12 +5,18 @@ function unwrapPage(data) {
   return Array.isArray(data) ? data : (data?.content || []);
 }
 
+function normalizeTag(tag) {
+  if (typeof tag === 'string') return tag;
+  return tag?.name || tag?.tagName || '';
+}
+
 export function normalizeArt(dto) {
   if (!dto) return null;
+
   const author = dto.author || {};
   const imageKey = dto.image || dto.imageUrl || '';
   const tags = Array.isArray(dto.tags)
-    ? dto.tags.map((tag) => typeof tag === 'string' ? tag : tag?.name).filter(Boolean)
+    ? dto.tags.map(normalizeTag).filter(Boolean)
     : [];
 
   return {
@@ -33,12 +39,19 @@ export function normalizeArt(dto) {
   };
 }
 
-
 async function attachTags(art) {
   if (!art?.id) return art;
+
   try {
-    const { data } = await api.get(`/api/tags/art/${encodeURIComponent(art.id)}`);
-    return { ...art, tags: Array.isArray(data) ? data.map((tag) => tag?.name).filter(Boolean) : [] };
+    const { data } = await api.get(
+      `/api/art-tags/art/${encodeURIComponent(art.id)}/tags`
+    );
+
+    const tags = Array.isArray(data)
+      ? data.map(normalizeTag).filter(Boolean)
+      : [];
+
+    return { ...art, tags };
   } catch {
     return art;
   }
@@ -49,11 +62,29 @@ async function attachTagsToList(arts) {
 }
 
 async function syncArtTags(artId, tags = []) {
-  await api.delete(`/api/art-tags/art/${encodeURIComponent(artId)}/tags`);
-  const tagNames = [...new Set(tags.map((tag) => String(tag).trim().replace(/^#/, '')).filter(Boolean))].slice(0, 10);
-  if (tagNames.length) {
-    await api.post(`/api/art-tags/art/${encodeURIComponent(artId)}/tags/batch`, { tagNames });
+  const tagNames = [
+    ...new Set(
+      tags
+        .map((tag) => String(tag).trim().replace(/^#/, ''))
+        .filter(Boolean)
+    ),
+  ].slice(0, 10);
+
+  // Удаляем старые связи. Для нового арта список будет пустым,
+  // поэтому запрос безопасен и позволяет использовать один механизм
+  // как при создании, так и при последующей синхронизации.
+  await api.delete(
+    `/api/art-tags/art/${encodeURIComponent(artId)}/tags`
+  );
+
+  if (tagNames.length > 0) {
+    await api.post(
+      `/api/art-tags/art/${encodeURIComponent(artId)}/tags/batch`,
+      { tagNames }
+    );
   }
+
+  return tagNames;
 }
 
 function getErrorMessage(error, fallback) {
@@ -65,16 +96,26 @@ function getErrorMessage(error, fallback) {
 
 export const artApi = {
   async getAll({ page = 0, size = 20 } = {}) {
-    const { data } = await api.get('/api/arts', { params: { page, size } });
-    return unwrapPage(data).map(normalizeArt);
+    const { data } = await api.get('/api/arts', {
+      params: { page, size },
+    });
+
+    return attachTagsToList(
+      unwrapPage(data).map(normalizeArt).filter(Boolean)
+    );
   },
 
   async getByAuthor(authorId, { page = 0, size = 100 } = {}) {
     if (!authorId) return [];
-    const { data } = await api.get(`/api/arts/author/${encodeURIComponent(authorId)}`, {
-      params: { page, size },
-    });
-    return unwrapPage(data).map(normalizeArt);
+
+    const { data } = await api.get(
+      `/api/arts/author/${encodeURIComponent(authorId)}`,
+      { params: { page, size } }
+    );
+
+    return attachTagsToList(
+      unwrapPage(data).map(normalizeArt).filter(Boolean)
+    );
   },
 
   // The backend maintains a private collection named 'Понравившиеся' in sync with likes.
@@ -83,8 +124,9 @@ export const artApi = {
 
     const { data: collectionsData } = await api.get(
       `/api/collections/user/${encodeURIComponent(userId)}`,
-      { params: { page: 0, size: 100 } },
+      { params: { page: 0, size: 100 } }
     );
+
     const likedCollection = unwrapPage(collectionsData)
       .find((collection) => collection?.title === 'Понравившиеся');
 
@@ -92,18 +134,27 @@ export const artApi = {
 
     const { data: artsData } = await api.get(
       `/api/collection-arts/collection/${encodeURIComponent(likedCollection.id)}/arts`,
-      { params: { page, size } },
+      { params: { page, size } }
     );
-    return unwrapPage(artsData).map(normalizeArt).filter(Boolean);
+
+    return attachTagsToList(
+      unwrapPage(artsData).map(normalizeArt).filter(Boolean)
+    );
   },
 
   async getById(id) {
     try {
-      const { data } = await api.get(`/api/arts/${encodeURIComponent(id)}`);
-      return normalizeArt(data);
+      const { data } = await api.get(
+        `/api/arts/${encodeURIComponent(id)}`
+      );
+
+      return attachTags(normalizeArt(data));
     } catch (error) {
       if (error?.response?.status === 404) return null;
-      const requestError = new Error(getErrorMessage(error, 'Не удалось загрузить публикацию.'));
+
+      const requestError = new Error(
+        getErrorMessage(error, 'Не удалось загрузить публикацию.')
+      );
       requestError.status = error?.response?.status;
       requestError.response = error?.response;
       throw requestError;
@@ -118,23 +169,57 @@ export const artApi = {
         image: payload.imageKey || payload.image,
         isPublicFlag: payload.isPublic !== false,
       });
-      return normalizeArt(data);
+
+      const createdArt = normalizeArt(data);
+
+      // Теги сохраняются отдельным запросом после создания арта,
+      // поскольку ID арта появляется только после POST /api/arts.
+      if (createdArt?.id) {
+        const savedTags = await syncArtTags(
+          createdArt.id,
+          payload.tags || []
+        );
+
+        return {
+          ...createdArt,
+          tags: savedTags,
+        };
+      }
+
+      return createdArt;
     } catch (error) {
-      throw new Error(getErrorMessage(error, 'Не удалось создать публикацию.'));
+      throw new Error(
+        getErrorMessage(error, 'Не удалось создать публикацию.')
+      );
     }
   },
 
   async update(id, changes) {
     try {
       const body = {};
+
       if (changes.title !== undefined) body.title = changes.title;
       if (changes.description !== undefined) body.description = changes.description;
       if (changes.imageKey !== undefined) body.image = changes.imageKey;
       if (changes.isPublic !== undefined) body.isPublicFlag = changes.isPublic;
-      const { data } = await api.put(`/api/arts/${encodeURIComponent(id)}`, body);
-      return normalizeArt(data);
+
+      const { data } = await api.put(
+        `/api/arts/${encodeURIComponent(id)}`,
+        body
+      );
+
+      const updatedArt = normalizeArt(data);
+
+      if (changes.tags !== undefined) {
+        const savedTags = await syncArtTags(id, changes.tags);
+        return { ...updatedArt, tags: savedTags };
+      }
+
+      return attachTags(updatedArt);
     } catch (error) {
-      throw new Error(getErrorMessage(error, 'Не удалось обновить публикацию.'));
+      throw new Error(
+        getErrorMessage(error, 'Не удалось обновить публикацию.')
+      );
     }
   },
 
@@ -143,7 +228,9 @@ export const artApi = {
       await api.delete(`/api/arts/${encodeURIComponent(id)}`);
       return { id, removed: true };
     } catch (error) {
-      throw new Error(getErrorMessage(error, 'Не удалось удалить публикацию.'));
+      throw new Error(
+        getErrorMessage(error, 'Не удалось удалить публикацию.')
+      );
     }
   },
 };

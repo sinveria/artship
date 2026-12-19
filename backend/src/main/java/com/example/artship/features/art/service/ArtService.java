@@ -38,7 +38,6 @@ public class ArtService {
         this.storedImageService = storedImageService;
     }
 
-    /** Получает работу без проверки прав; применяется внутренними операциями. */
     public Art getArtById(Long id) {
         return artRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException(
@@ -46,7 +45,6 @@ public class ArtService {
                 ));
     }
 
-    /** Получает работу для показа и проверяет публичность/владение. */
     public Art getArtByIdForViewing(Long id) {
         Art art = artRepository.findWithAuthorById(id)
                 .orElseThrow(() -> new IllegalArgumentException(
@@ -74,12 +72,34 @@ public class ArtService {
         return artRepository.findByAuthorAndIsPublicFlagTrue(author, pageable);
     }
 
+    /**
+     * Владелец профиля видит все свои работы. Для остальных пользователей
+     * возвращаются только публичные работы.
+     */
+    public Page<Art> getArtsByAuthorForCurrentUser(
+            Long authorId,
+            Pageable pageable
+    ) {
+        User author = getUserById(authorId);
+        User currentUser = permissionService.getCurrentUserOrNull();
+
+        if (currentUser != null
+                && currentUser.getId() != null
+                && currentUser.getId().equals(author.getId())) {
+            return artRepository.findByAuthor(author, pageable);
+        }
+
+        return artRepository.findByAuthorAndIsPublicFlagTrue(author, pageable);
+    }
+
     public Page<Art> searchByTitle(String title, Pageable pageable) {
         if (title == null || title.isBlank()) {
             throw new IllegalArgumentException("Search title must not be blank");
         }
+
         return artRepository.findByTitleContainingIgnoreCaseAndIsPublicFlagTrue(
-                title.trim(), pageable
+                title.trim(),
+                pageable
         );
     }
 
@@ -109,13 +129,17 @@ public class ArtService {
             throw new IllegalArgumentException("Art data must not be null");
         }
 
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        Authentication authentication
+                = SecurityContextHolder.getContext().getAuthentication();
+
         if (authentication == null
                 || !authentication.isAuthenticated()
                 || authentication.getName() == null
                 || authentication.getName().isBlank()
                 || "anonymousUser".equals(authentication.getName())) {
-            throw new AccessDeniedException("Authentication is required to create art");
+            throw new AccessDeniedException(
+                    "Authentication is required to create art"
+            );
         }
 
         User author = userRepository.findByUsername(authentication.getName())
@@ -129,8 +153,13 @@ public class ArtService {
         art.setImageUrl(validateImageOwnership(artDto.getImage()));
         art.setProjectDataUrl(artDto.getProjectDataUrl());
         art.setIsPublicFlag(artDto.isPublicFlag());
-        art.setStatus(artDto.getStatus() != null ? artDto.getStatus() : ArtStatus.ACTIVE);
+        art.setStatus(
+                artDto.getStatus() != null
+                ? artDto.getStatus()
+                : ArtStatus.ACTIVE
+        );
         art.setAuthor(author);
+
         return artRepository.save(art);
     }
 
@@ -143,16 +172,25 @@ public class ArtService {
         Art existingArt = getArtById(id);
         permissionService.checkArtOwnership(existingArt);
 
-        if (artDto.getTitle() != null) existingArt.setTitle(artDto.getTitle());
-        if (artDto.getDescription() != null) existingArt.setDescription(artDto.getDescription());
+        if (artDto.getTitle() != null) {
+            existingArt.setTitle(artDto.getTitle());
+        }
+        if (artDto.getDescription() != null) {
+            existingArt.setDescription(artDto.getDescription());
+        }
         if (artDto.getImage() != null) {
             existingArt.setImageUrl(validateImageOwnership(artDto.getImage()));
         }
         if (artDto.getProjectDataUrl() != null) {
             existingArt.setProjectDataUrl(artDto.getProjectDataUrl());
         }
+
         existingArt.setIsPublicFlag(artDto.isPublicFlag());
-        if (artDto.getStatus() != null) existingArt.setStatus(artDto.getStatus());
+
+        if (artDto.getStatus() != null) {
+            existingArt.setStatus(artDto.getStatus());
+        }
+
         return artRepository.save(existingArt);
     }
 
@@ -164,8 +202,13 @@ public class ArtService {
     }
 
     private String validateImageOwnership(String imageKey) {
-        if (imageKey == null || imageKey.isBlank()) return imageKey;
-        return storedImageService.getOwnedByCurrentUser(imageKey).getStorageKey();
+        if (imageKey == null || imageKey.isBlank()) {
+            return imageKey;
+        }
+
+        return storedImageService
+                .getOwnedByCurrentUser(imageKey)
+                .getStorageKey();
     }
 
     private User getUserById(Long id) {

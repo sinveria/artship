@@ -7,6 +7,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import com.example.artship.entities.art.model.Art;
+import com.example.artship.entities.collection.model.Collection;
 import com.example.artship.entities.user.model.User;
 import com.example.artship.entities.user.repository.UserRepository;
 
@@ -19,10 +20,34 @@ public class PermissionService {
         this.userRepository = userRepository;
     }
 
-    /**
-     * Проверяет право просмотра работы. Публичные работы доступны всем,
-     * приватные — только пользователю, который является их владельцем.
-     */
+    public User getCurrentUserOrNull() {
+        Authentication authentication
+                = SecurityContextHolder.getContext().getAuthentication();
+
+        if (authentication == null
+                || !authentication.isAuthenticated()
+                || authentication instanceof AnonymousAuthenticationToken
+                || authentication.getName() == null
+                || authentication.getName().isBlank()
+                || "anonymousUser".equals(authentication.getName())) {
+            return null;
+        }
+
+        return userRepository.findByUsername(authentication.getName())
+                .orElse(null);
+    }
+
+    public boolean isCurrentUser(User user) {
+        if (user == null || user.getId() == null) {
+            return false;
+        }
+
+        User currentUser = getCurrentUserOrNull();
+        return currentUser != null
+                && currentUser.getId() != null
+                && currentUser.getId().equals(user.getId());
+    }
+
     public void checkArtViewAccess(Art art) {
         if (art == null) {
             throw new IllegalArgumentException("Работа не может быть пустой");
@@ -35,31 +60,15 @@ public class PermissionService {
         checkArtOwnership(art);
     }
 
-    /**
-     * Проверяет, что текущий авторизованный пользователь является владельцем
-     * указанной работы. Проверка используется для изменения и удаления.
-     */
     public void checkArtOwnership(Art art) {
         if (art == null) {
             throw new IllegalArgumentException("Работа не может быть пустой");
         }
 
-        Authentication authentication
-                = SecurityContextHolder.getContext().getAuthentication();
-
-        if (authentication == null
-                || !authentication.isAuthenticated()
-                || authentication instanceof AnonymousAuthenticationToken
-                || authentication.getName() == null
-                || authentication.getName().isBlank()
-                || "anonymousUser".equals(authentication.getName())) {
+        User currentUser = getCurrentUserOrNull();
+        if (currentUser == null) {
             throw new AccessDeniedException("Необходимо авторизоваться");
         }
-
-        User currentUser = userRepository.findByUsername(authentication.getName())
-                .orElseThrow(() -> new AccessDeniedException(
-                        "Авторизованный пользователь не найден"
-                ));
 
         if (art.getAuthor() == null
                 || art.getAuthor().getId() == null
@@ -67,6 +76,38 @@ public class PermissionService {
                 || !currentUser.getId().equals(art.getAuthor().getId())) {
             throw new AccessDeniedException(
                     "Недостаточно прав для доступа к этой работе"
+            );
+        }
+    }
+
+    public void checkCollectionViewAccess(Collection collection) {
+        if (collection == null) {
+            throw new IllegalArgumentException("Коллекция не может быть пустой");
+        }
+
+        if (Boolean.TRUE.equals(collection.getIsPublic())) {
+            return;
+        }
+
+        checkCollectionOwnership(collection);
+    }
+
+    public void checkCollectionOwnership(Collection collection) {
+        if (collection == null) {
+            throw new IllegalArgumentException("Коллекция не может быть пустой");
+        }
+
+        User currentUser = getCurrentUserOrNull();
+        if (currentUser == null) {
+            throw new AccessDeniedException("Необходимо авторизоваться");
+        }
+
+        if (collection.getUser() == null
+                || collection.getUser().getId() == null
+                || currentUser.getId() == null
+                || !currentUser.getId().equals(collection.getUser().getId())) {
+            throw new AccessDeniedException(
+                    "Недостаточно прав для доступа к этой коллекции"
             );
         }
     }

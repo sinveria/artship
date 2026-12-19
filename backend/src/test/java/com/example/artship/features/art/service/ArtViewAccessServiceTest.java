@@ -17,37 +17,71 @@ import com.example.artship.features.storage.service.StoredImageService;
 
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class ArtViewAccessServiceTest {
 
-    @Mock private ArtRepository artRepository;
-    @Mock private UserRepository userRepository;
-    @Mock private PermissionService permissionService;
-    @Mock private StoredImageService storedImageService;
-    @InjectMocks private ArtService artService;
+    @Mock
+    private ArtRepository artRepository;
+
+    @Mock
+    private UserRepository userRepository;
+
+    @Mock
+    private PermissionService permissionService;
+
+    @Mock
+    private StoredImageService storedImageService;
+
+    @InjectMocks
+    private ArtService artService;
 
     @Test
     void getArtByIdForViewingShouldCheckViewPermission() {
         Art art = new Art();
-        when(artRepository.findById(7L)).thenReturn(Optional.of(art));
+
+        when(artRepository.findWithAuthorById(7L))
+                .thenReturn(Optional.of(art));
 
         Art result = artService.getArtByIdForViewing(7L);
 
         assertSame(art, result);
+
+        verify(artRepository).findWithAuthorById(7L);
         verify(permissionService).checkArtViewAccess(art);
     }
 
     @Test
     void getArtByIdForViewingShouldPropagateAccessDenied() {
         Art art = new Art();
-        when(artRepository.findById(7L)).thenReturn(Optional.of(art));
-        org.mockito.Mockito.doThrow(new AccessDeniedException("Forbidden"))
-                .when(permissionService).checkArtViewAccess(art);
 
-        assertThrows(AccessDeniedException.class,
-                () -> artService.getArtByIdForViewing(7L));
+        when(artRepository.findWithAuthorById(7L))
+                .thenReturn(Optional.of(art));
+
+        doThrow(new AccessDeniedException("Forbidden"))
+                .when(permissionService)
+                .checkArtViewAccess(art);
+
+        assertThrows(
+                AccessDeniedException.class,
+                () -> artService.getArtByIdForViewing(7L)
+        );
+
+        verify(artRepository).findWithAuthorById(7L);
+        verify(permissionService).checkArtViewAccess(art);
+    }
+
+    @Test
+    void getArtByIdForViewingShouldThrowWhenArtDoesNotExist() {
+        when(artRepository.findWithAuthorById(7L))
+                .thenReturn(Optional.empty());
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> artService.getArtByIdForViewing(7L)
+        );
     }
 }
