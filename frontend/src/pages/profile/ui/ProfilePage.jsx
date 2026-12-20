@@ -7,7 +7,7 @@ import { followApi } from '@/entities/follow';
 import { LikeButton } from '@/features/like';
 import { collectionApi } from '@/entities/collection';
 import { CollectionGrid, CollectionFormModal } from '@/features/collection';
-import { Avatar, Button, Card } from '../../../shared/ui';
+import { Avatar, Button, Card, MasonryGrid } from '../../../shared/ui';
 import styles from './ProfilePage.module.css';
 
 function formatNumber(value) {
@@ -405,7 +405,7 @@ export function ProfilePage() {
             {collectionsLoading ? <div className={styles.empty}><h3>Загружаем коллекции…</h3></div> : <CollectionGrid collections={collections} isOwner={isOwnProfile} emptyTitle={isOwnProfile ? 'Создай первую коллекцию' : 'Публичных коллекций пока нет'} emptyText={isOwnProfile ? 'Добавляй в неё работы, которые хочешь сохранить вместе.' : 'У этого автора пока нет публичных коллекций.'} />}
           </div>
         ) : visibleArtsLoading ? <div className={styles.empty}><h3>Загружаем {activeTab === 'saved' ? 'понравившиеся работы' : 'публикации'}…</h3></div> : visibleArts.length ? (
-          <div className={styles.masonry}>
+          <MasonryGrid>
             {visibleArts.map((art) => (
               <ArtCard
                 key={art.id}
@@ -415,7 +415,7 @@ export function ProfilePage() {
                 likeControl={<LikeButton artId={art.id} initialCount={art.likes} compact />}
               />
             ))}
-          </div>
+          </MasonryGrid>
         ) : (
           <div className={styles.empty}>
             <span className={styles.emptyIcon}>{activeTab === 'saved' ? '♡' : '✳'}</span>

@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { collectionApi } from '@/entities/collection';
 import { CollectionFormModal } from '@/features/collection';
 import { useAuth } from '@/features/auth';
-import { Button, Card, Modal } from '../../../shared/ui';
+import { Button, Card, Modal, MasonryGrid } from '../../../shared/ui';
 import styles from './CollectionPage.module.css';
 
 export function CollectionPage() {
@@ -86,7 +86,7 @@ export function CollectionPage() {
       </div>
     </Card>
     {error && <p className={styles.error} role="alert">{error}</p>}
-    {arts.length ? <div className={styles.gallery}>{sortedArts.map((art) => 
+    {arts.length ? <MasonryGrid className={styles.gallery}>{sortedArts.map((art) => 
       <Card key={art.id} padding="none" className={styles.artCard}>
         <Link to={`/art/${art.id}`} className={styles.artLink}>
           <img src={art.image} alt={art.title} loading="lazy" />
@@ -103,7 +103,7 @@ export function CollectionPage() {
           </button>
         )}
       </Card>
-    )}</div> : <div className={styles.empty}><span>▧</span><h2>В коллекции пока нет работ</h2><p>{isOwner ? 'Добавляй понравившиеся публикации со страницы арта.' : 'Автор пока не добавил сюда публикации.'}</p></div>}
+    )}</MasonryGrid> : <div className={styles.empty}><span>▧</span><h2>В коллекции пока нет работ</h2><p>{isOwner ? 'Добавляй понравившиеся публикации со страницы арта.' : 'Автор пока не добавил сюда публикации.'}</p></div>}
     <CollectionFormModal
       open={editOpen}
       collection={collection}

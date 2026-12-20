@@ -1,0 +1,17 @@
+.grid {
+  width: 100%;
+  columns: 5 190px;
+  column-gap: 19px;
+}
+.grid > * {
+  display: inline-block;
+  width: 100%;
+  margin: 0 0 22px;
+  break-inside: avoid;
+}
+@media (max-width: 760px) {
+  .grid { columns: 2 135px; column-gap: 12px; }
+}
+@media (max-width: 390px) {
+  .grid { columns: 2 120px; }
+}

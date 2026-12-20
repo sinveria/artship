@@ -6,6 +6,7 @@ import { followApi } from '@/entities/follow';
 import { tagApi } from '@/entities/tag';
 import { useAuth } from '@/features/auth';
 import { LikeButton } from '@/features/like';
+import { MasonryGrid } from '@/shared/ui';
 import styles from './HomePage.module.css';
 
 function getLocalArtHeight(art) {
@@ -257,7 +258,7 @@ export function HomePage() {
           {error ? (
             <div className={styles.empty}><p>{error}</p></div>
           ) : arts.length ? (
-            <div className={styles.masonry}>
+            <MasonryGrid>
               {arts.map((art) => (
                 <ArtCard
                   key={art.id}
@@ -266,7 +267,7 @@ export function HomePage() {
                   likeControl={<LikeButton artId={art.id} initialCount={art.likes} compact />}
                 />
               ))}
-            </div>
+            </MasonryGrid>
           ) : (
             <div className={styles.empty}>
               <span>⌕</span>

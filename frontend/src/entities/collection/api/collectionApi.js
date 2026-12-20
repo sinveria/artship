@@ -18,7 +18,7 @@ function normalizeCollection(dto) {
     coverImage: getStorageImageUrl(dto.coverImageUrl || ''),
     userId: dto.userId,
     username: dto.username || '',
-    artCount: Number(dto.artCount) || 0,
+    artCount: Number(dto.artCount ?? dto.artsCount ?? dto.worksCount ?? dto.arts?.length) || 0,
     arts: Array.isArray(dto.arts) ? dto.arts.map(normalizeArt).filter(Boolean) : [],
   };
 }
