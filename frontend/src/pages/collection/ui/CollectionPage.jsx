@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { collectionApi } from '@/entities/collection';
+import { ArtCard } from '@/entities/art';
 import { CollectionFormModal } from '@/features/collection';
 import { useAuth } from '@/features/auth';
 import { Button, Card, Modal, MasonryGrid } from '../../../shared/ui';
@@ -86,23 +87,25 @@ export function CollectionPage() {
       </div>
     </Card>
     {error && <p className={styles.error} role="alert">{error}</p>}
-    {arts.length ? <MasonryGrid className={styles.gallery}>{sortedArts.map((art) => 
-      <Card key={art.id} padding="none" className={styles.artCard}>
-        <Link to={`/art/${art.id}`} className={styles.artLink}>
-          <img src={art.image} alt={art.title} loading="lazy" />
-          <span>{art.title}</span>
-        </Link>
-
-        {isOwner && (
+    {arts.length ? <MasonryGrid className={styles.gallery}>{sortedArts.map((art) =>
+      <ArtCard
+        key={art.id}
+        art={art}
+        variant="profile"
+        topAction={isOwner ? (
           <button
             type="button"
             className={styles.removeArt}
             onClick={() => setRemoveTarget(art)}
+            aria-label={`Убрать «${art.title || 'Без названия'}» из коллекции`}
+            title="Убрать из коллекции"
           >
-            Убрать из коллекции
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 7h16M9 7V4h6v3m3 0-.8 13H6.8L6 7m4 4v5m4-5v5" />
+            </svg>
           </button>
-        )}
-      </Card>
+        ) : null}
+      />
     )}</MasonryGrid> : <div className={styles.empty}><span>▧</span><h2>В коллекции пока нет работ</h2><p>{isOwner ? 'Добавляй понравившиеся публикации со страницы арта.' : 'Автор пока не добавил сюда публикации.'}</p></div>}
     <CollectionFormModal
       open={editOpen}

@@ -6,7 +6,7 @@ import styles from './ArtCard.module.css';
  * Карточка публикации с вариантами отображения для ленты и профиля.
  * likeControl передаётся снаружи, чтобы entities/art не зависела от features/like.
  */
-export function ArtCard({ art, variant = 'profile', isOwner = false, likeControl = null }) {
+export function ArtCard({ art, variant = 'profile', isOwner = false, likeControl = null, topAction = null }) {
   if (!art) return null;
 
   const artUrl = `/art/${encodeURIComponent(art.id)}`;
@@ -26,7 +26,7 @@ export function ArtCard({ art, variant = 'profile', isOwner = false, likeControl
           </span>
         )}
 
-        {isFeed && likeControl && <div className={styles.topAction}>{likeControl}</div>}
+        {(topAction || (isFeed && likeControl)) && <div className={styles.topAction}>{topAction || likeControl}</div>}
       </div>
 
       <div className={styles.info}>
