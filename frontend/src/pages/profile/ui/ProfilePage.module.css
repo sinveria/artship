@@ -69,6 +69,7 @@
   display: flex;
   justify-content: flex-end;
   align-items: center;
+  gap: 12px;
 }
 
 .primaryButton,
@@ -170,7 +171,6 @@
 }
 
 .stats div {
-  display: grid;
   gap: 3px;
 }
 
@@ -182,7 +182,10 @@
 .stats span {
   color: #83939e;
   font-size: 12px;
+  white-space: nowrap;
 }
+
+.stats strong { white-space: nowrap; }
 
 .socialLinks {
   display: flex;

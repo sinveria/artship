@@ -153,13 +153,12 @@ export function Header() {
         </div>
 
         <div className={styles.actions}>
-          <Button as={Link} to="/create" variant="secondary" size="sm" className={styles.createButton}>
-            <span aria-hidden="true">＋</span>
-            <span className={styles.createLabel}>Создать</span>
-          </Button>
-
           {isAuthenticated ? (
             <>
+              <Button as={Link} to="/create" variant="secondary" size="sm" className={styles.createButton}>
+                <span aria-hidden="true">＋</span>
+                <span className={styles.createLabel}>Создать</span>
+              </Button>
               <Link className={styles.profileLink} to={`/profile/${encodeURIComponent(user.username)}`}>
                 <Avatar src={user.avatar} name={user.displayName || user.username} size="sm" />
                 <span>@{user.username}</span>

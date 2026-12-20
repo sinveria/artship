@@ -3,7 +3,7 @@
   z-index: 1100;
   inset: 0;
   display: grid;
-  place-items: center;
+  place-items: start center;
   box-sizing: border-box;
   padding: 22px;
   overflow-y: auto;
@@ -15,7 +15,9 @@
 
 .content {
   width: min(100%, 520px);
-  max-height: calc(100vh - 44px);
+  max-height: calc(100dvh - 44px);
+  margin-block: auto;
+  overscroll-behavior: contain;
   box-sizing: border-box;
   overflow-y: auto;
   outline: none;

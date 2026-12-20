@@ -291,8 +291,8 @@ export function ArtPage() {
                 <div className={styles.engagement}>
                   <LikeButton artId={art.id} initialCount={art.likes} />
                   <span>отметок нравится</span>
-                  {user && <Button type="button" variant="secondary" size="sm" onClick={() => setAddToCollectionOpen(true)}>＋ В коллекцию</Button>}
                 </div>
+                {user && <Button type="button" variant="secondary" size="sm" onClick={() => setAddToCollectionOpen(true)}>＋ В коллекцию</Button>}
               </div>
               <div className={styles.authorNote}>Работа опубликована на ArtShip.</div>
             </>

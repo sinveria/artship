@@ -37,7 +37,7 @@
 .loader { width: 34px; height: 34px; border: 3px solid #dcebf3; border-top-color: #287fb7; border-radius: 50%; animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (max-width: 850px) { .page { width: min(100% - 30px, 700px); padding-top: 18px; }.post { grid-template-columns: 1fr; min-height: 0; }.imagePanel { min-height: 0; max-height: 680px; padding: 14px; }.mainImage { max-height: 650px; }.details { padding: 22px; }.content { padding: 23px 0; } }
-@media (max-width: 480px) { .page { width: min(100% - 22px, 700px); }.authorRow { gap: 9px; }.authorAvatar { width: 42px; height: 42px; flex-basis: 42px; }.profileLink { padding: 8px; font-size: 10px; }.details { padding: 18px 16px; }.footer { align-items: flex-start; flex-direction: column; }.saveButton { width: 100%; justify-content: center; } }
+@media (max-width: 480px) { .page { width: min(100% - 22px, 700px); }.authorRow { gap: 9px; }.authorAvatar { width: 42px; height: 42px; flex-basis: 42px; }.profileLink { padding: 8px; font-size: 10px; }.details { padding: 18px 16px; }.footer { align-items: center; flex-direction: row; }.saveButton { width: auto; justify-content: center; } }
 
 .ownerActions { display: flex; flex-wrap: wrap; gap: 9px; padding: 16px 0 0; }
 .editButton, .deleteButton { min-height: 36px; padding: 0 12px; border: 1px solid #dfe9ee; border-radius: 10px; background: #fff; color: #477b99; font: inherit; font-size: 11px; font-weight: 750; cursor: pointer; }
