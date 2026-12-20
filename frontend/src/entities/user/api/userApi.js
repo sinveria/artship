@@ -1,5 +1,5 @@
 import { api } from '../../../shared/api/client';
-import { normalizeUser } from '../../../features/auth/api/AuthApi';
+import { normalizeUser } from '../model/normalizeUser';
 import { followApi } from '../../follow/api/followApi';
 
 export async function getProfileByUsername(username) {

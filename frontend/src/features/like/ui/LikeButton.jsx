@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../../auth/model/AuthContext';
-import { addLike, getIsLiked, getLikeCount, removeLike } from '../api/likeApi';
+import { likeApi } from '../../../entities/like';
 import styles from './LikeButton.module.css';
 
 export function LikeButton({ artId, initialCount = 0, compact = false }) {
@@ -14,8 +14,8 @@ export function LikeButton({ artId, initialCount = 0, compact = false }) {
     let active = true;
     if (!artId) return undefined;
 
-    const requests = [getLikeCount(artId)];
-    if (isAuthenticated && user?.id) requests.push(getIsLiked(user.id, artId));
+    const requests = [likeApi.count(artId)];
+    if (isAuthenticated && user?.id) requests.push(likeApi.exists(user.id, artId));
 
     Promise.all(requests)
       .then(([nextCount, nextLiked = false]) => {
@@ -57,8 +57,8 @@ export function LikeButton({ artId, initialCount = 0, compact = false }) {
     setError('');
 
     try {
-      if (previousLiked) await removeLike(user.id, artId);
-      else await addLike(user.id, artId);
+      if (previousLiked) await likeApi.remove(user.id, artId);
+      else await likeApi.add(user.id, artId);
 
       const nextLiked = !previousLiked;
       const optimisticCount = Math.max(0, previousCount + (nextLiked ? 1 : -1));
@@ -70,7 +70,7 @@ export function LikeButton({ artId, initialCount = 0, compact = false }) {
 
       // Reconcile with the canonical server count without undoing a successful like
       // if this follow-up count request happens to fail.
-      getLikeCount(artId)
+      likeApi.count(artId)
         .then((confirmedCount) => {
           setCount(confirmedCount);
           window.dispatchEvent(new CustomEvent('artship:like-change', {

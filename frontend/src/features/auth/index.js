@@ -1,1 +1,1 @@
-export { LikeButton } from './ui/LikeButton';
+export { AuthProvider, useAuth } from './model/AuthContext';
