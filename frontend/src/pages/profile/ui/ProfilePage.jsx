@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/features/auth';
 import { getProfileByUsername, getSocialLinks } from '@/entities/user';
-import { artApi } from '@/entities/art';
+import { artApi, ArtCard } from '@/entities/art';
 import { followApi } from '@/entities/follow';
 import { LikeButton } from '@/features/like';
 import { collectionApi } from '@/entities/collection';
@@ -407,23 +407,13 @@ export function ProfilePage() {
         ) : visibleArtsLoading ? <div className={styles.empty}><h3>Загружаем {activeTab === 'saved' ? 'понравившиеся работы' : 'публикации'}…</h3></div> : visibleArts.length ? (
           <div className={styles.masonry}>
             {visibleArts.map((art) => (
-              <Card
-                as="article"
-                padding="sm"
-                className={styles.artCard}
+              <ArtCard
                 key={art.id}
-              >
-                <Link to={`/art/${encodeURIComponent(art.id)}`} className={styles.artCardLink} aria-label={`Открыть публикацию: ${art.title}`}>
-                  <div className={`${styles.artImage} ${styles[art.height || 'medium']}`}>
-                    <img src={art.image} alt={art.title} loading="lazy" />
-                    {isOwnProfile && <span className={styles.artVisibility}>{art.isPublic === false ? 'Приватная' : 'Публичная'}</span>}
-                  </div>
-                </Link>
-                <div className={styles.artInfo}>
-                  <h3><Link to={`/art/${encodeURIComponent(art.id)}`}>{art.title}</Link></h3>
-                  <LikeButton artId={art.id} initialCount={art.likes} compact />
-                </div>
-              </Card>
+                art={art}
+                variant="profile"
+                isOwner={Boolean(user?.id && art.authorId != null && String(user.id) === String(art.authorId))}
+                likeControl={<LikeButton artId={art.id} initialCount={art.likes} compact />}
+              />
             ))}
           </div>
         ) : (

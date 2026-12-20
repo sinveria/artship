@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { artApi } from '@/entities/art';
+import { artApi, ArtCard } from '@/entities/art';
 import { recommendationApi } from '@/entities/recommendation';
 import { followApi } from '@/entities/follow';
 import { tagApi } from '@/entities/tag';
@@ -259,20 +259,12 @@ export function HomePage() {
           ) : arts.length ? (
             <div className={styles.masonry}>
               {arts.map((art) => (
-                <article className={styles.artCard} key={art.id}>
-                  <div className={`${styles.imageWrap} ${styles[art.height || 'medium']}`}>
-                    <Link className={styles.artLink} to={`/art/${encodeURIComponent(art.id)}`} aria-label={`Открыть публикацию «${art.title}»`}>
-                      <img src={art.image} alt={art.title} loading="lazy" />
-                    </Link>
-                    <div className={styles.saveButton} aria-label="Поставить лайк">
-                      <LikeButton artId={art.id} initialCount={art.likes} compact />
-                    </div>
-                  </div>
-                  <div className={styles.cardInfo}>
-                    <div className={styles.cardTitleRow}><h3><Link to={`/art/${encodeURIComponent(art.id)}`}>{art.title}</Link></h3></div>
-                    <p><Link to={`/profile/${encodeURIComponent(art.author)}`}>@{art.author}</Link></p>
-                  </div>
-                </article>
+                <ArtCard
+                  key={art.id}
+                  art={art}
+                  variant="feed"
+                  likeControl={<LikeButton artId={art.id} initialCount={art.likes} compact />}
+                />
               ))}
             </div>
           ) : (
