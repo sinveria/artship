@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { useAuth } from '../../../features/auth/model/AuthContext';
-import { getProfileByUsername } from '../../../entities/user/api/userApi';
-import { followApi } from '../../../entities/follow/api/followApi';
+import { useAuth } from '@/features/auth';
+import { getProfileByUsername } from '@/entities/user';
+import { followApi } from '@/entities/follow';
 import { getStorageImageUrl } from '../../../shared/lib/image/getStorageImageUrl';
 import { Avatar, Button, Card, Input } from '../../../shared/ui';
 import styles from './ConnectionsPage.module.css';

@@ -1,6 +1,6 @@
 import { api } from '../../../shared/api/client';
 import { getStorageImageUrl } from '../../../shared/lib/image/getStorageImageUrl';
-import { normalizeArt } from '../../art/api/artApi';
+import { normalizeArt } from '../../art';
 
 function unwrapPage(data) {
   return Array.isArray(data) ? data : (data?.content || []);

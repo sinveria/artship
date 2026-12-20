@@ -1,14 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { useAuth } from '../../../features/auth/model/AuthContext';
-import { getProfileByUsername } from '../../../entities/user/api/userApi';
-import { artApi } from '../../../entities/art/api/artApi';
-import { followApi } from '../../../entities/follow/api/followApi';
-import { getSocialLinks } from '../../../entities/user/api/socialLinksApi';
-import { LikeButton } from '../../../features/like/ui/LikeButton';
-import { collectionApi } from '../../../entities/collection/api/collectionApi';
-import { CollectionGrid } from '../../../features/collection/ui/CollectionGrid';
-import { CollectionFormModal } from '../../../features/collection/ui/CollectionFormModal';
+import { useAuth } from '@/features/auth';
+import { getProfileByUsername, getSocialLinks } from '@/entities/user';
+import { artApi } from '@/entities/art';
+import { followApi } from '@/entities/follow';
+import { LikeButton } from '@/features/like';
+import { collectionApi } from '@/entities/collection';
+import { CollectionGrid, CollectionFormModal } from '@/features/collection';
 import { Avatar, Button, Card } from '../../../shared/ui';
 import styles from './ProfilePage.module.css';
 

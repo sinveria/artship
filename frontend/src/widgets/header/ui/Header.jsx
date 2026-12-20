@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { useAuth } from '../../../features/auth/model/AuthContext';
-import { searchUsers } from '../../../entities/user/api/userApi';
+import { useAuth } from '@/features/auth';
+import { searchUsers } from '@/entities/user';
 import { Avatar, Button } from '../../../shared/ui';
 import styles from './Header.module.css';
 

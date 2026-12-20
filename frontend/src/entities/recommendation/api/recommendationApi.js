@@ -1,5 +1,5 @@
 import { api } from '../../../shared/api/client';
-import { normalizeArt } from '../../art/api/artApi';
+import { normalizeArt } from '../../art';
 
 function unwrapPage(data) {
   return Array.isArray(data) ? data : (data?.content || []);

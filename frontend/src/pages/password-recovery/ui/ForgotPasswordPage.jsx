@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { requestPasswordReset } from '../../../entities/user/api/socialLinksApi';
+import { requestPasswordReset } from '@/entities/user';
 import styles from './PasswordRecovery.module.css';
 
 export function ForgotPasswordPage() {

@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { useAuth } from '../../../features/auth/model/AuthContext';
-import { ImageUpload } from '../../../features/image-upload/ui/ImageUpload';
-import { useImageUpload } from '../../../features/image-upload/model/useImageUpload';
+import { useAuth } from '@/features/auth';
+import { ImageUpload, useImageUpload } from '@/features/image-upload';
 import { Button, Card, Input, Textarea } from '../../../shared/ui';
-import { getSocialLinks, getSocialPlatforms, replaceSocialLinks } from '../../../entities/user/api/socialLinksApi';
+import { getSocialLinks, getSocialPlatforms, replaceSocialLinks } from '@/entities/user';
 import styles from './ProfileSetupPage.module.css';
 
 export function ProfileSetupPage() {

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { useAuth } from '../../../features/auth/model/AuthContext';
+import { useAuth } from '@/features/auth';
 import { Button, Card, Input } from '../../../shared/ui';
 import styles from './AuthPage.module.css';
 

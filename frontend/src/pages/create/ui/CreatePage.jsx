@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
-import { useAuth } from '../../../features/auth/model/AuthContext';
-import { artApi } from '../../../entities/art/api/artApi';
-import { uploadImage } from '../../../features/image-upload/api/uploadImage';
+import { useAuth } from '@/features/auth';
+import { artApi } from '@/entities/art';
+import { uploadImage } from '@/features/image-upload';
 import { Button, Card, Input, Textarea } from '../../../shared/ui';
 import styles from './CreatePage.module.css';
 

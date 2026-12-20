@@ -1,5 +1,5 @@
 import { api } from '../../../shared/api/client';
-import { getProfileByUsername } from '../../../entities/user/api/userApi';
+import { getProfileByUsername } from '@/entities/user';
 import { getStorageImageUrl } from '../../../shared/lib/image/getStorageImageUrl';
 
 function normalizeConnectionUser(user) {

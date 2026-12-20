@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { artApi } from '../../../entities/art/api/artApi';
-import { recommendationApi } from '../../../entities/recommendation/api/recommendationApi';
-import { uploadImage } from '../../../features/image-upload/api/uploadImage';
-import { LikeButton } from '../../../features/like/ui/LikeButton';
-import { AddArtToCollectionModal } from '../../../features/collection/ui/AddArtToCollectionModal';
-import { getProfileByUsername } from '../../../entities/user/api/userApi';
-import { useAuth } from '../../../features/auth/model/AuthContext';
+import { artApi } from '@/entities/art';
+import { recommendationApi } from '@/entities/recommendation';
+import { uploadImage } from '@/features/image-upload';
+import { LikeButton } from '@/features/like';
+import { AddArtToCollectionModal } from '@/features/collection';
+import { getProfileByUsername } from '@/entities/user';
+import { useAuth } from '@/features/auth';
 import { Avatar, Button, Card, Input, Modal, Textarea } from '../../../shared/ui';
 import styles from './ArtPage.module.css';
 

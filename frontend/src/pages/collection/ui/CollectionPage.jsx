@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { collectionApi } from '../../../entities/collection/api/collectionApi';
-import { CollectionFormModal } from '../../../features/collection/ui/CollectionFormModal';
-import { useAuth } from '../../../features/auth/model/AuthContext';
+import { collectionApi } from '@/entities/collection';
+import { CollectionFormModal } from '@/features/collection';
+import { useAuth } from '@/features/auth';
 import { Button, Card, Modal } from '../../../shared/ui';
 import styles from './CollectionPage.module.css';
 

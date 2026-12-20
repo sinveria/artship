@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { collectionApi } from '../../../entities/collection/api/collectionApi';
-import { useAuth } from '../../auth/model/AuthContext';
+import { collectionApi } from '@/entities/collection';
+import { useAuth } from '@/features/auth';
 import { Button, Modal } from '../../../shared/ui';
 import { CollectionFormModal } from './CollectionFormModal';
 import styles from './AddArtToCollectionModal.module.css';

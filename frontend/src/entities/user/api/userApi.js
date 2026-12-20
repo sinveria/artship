@@ -1,6 +1,6 @@
 import { api } from '../../../shared/api/client';
 import { normalizeUser } from '../model/normalizeUser';
-import { followApi } from '../../follow/api/followApi';
+import { followApi } from '../../follow';
 
 export async function getProfileByUsername(username) {
   const normalized = decodeURIComponent(username || '').replace(/^@/, '').trim();

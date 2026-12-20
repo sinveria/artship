@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { collectionApi } from '../../../entities/collection/api/collectionApi';
-import { uploadImage } from '../../image-upload/api/uploadImage';
+import { collectionApi } from '@/entities/collection';
+import { uploadImage } from '@/features/image-upload';
 import { getStorageImageUrl } from '../../../shared/lib/image/getStorageImageUrl';
 import { Button, Input, Modal, Textarea } from '../../../shared/ui';
 import styles from './CollectionFormModal.module.css';

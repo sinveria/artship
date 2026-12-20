@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { artApi } from '../../../entities/art/api/artApi';
-import { recommendationApi } from '../../../entities/recommendation/api/recommendationApi';
-import { followApi } from '../../../entities/follow/api/followApi';
-import { tagApi } from '../../../entities/tag/api/tagApi';
-import { useAuth } from '../../../features/auth/model/AuthContext';
-import { LikeButton } from '../../../features/like/ui/LikeButton';
+import { artApi } from '@/entities/art';
+import { recommendationApi } from '@/entities/recommendation';
+import { followApi } from '@/entities/follow';
+import { tagApi } from '@/entities/tag';
+import { useAuth } from '@/features/auth';
+import { LikeButton } from '@/features/like';
 import styles from './HomePage.module.css';
 
 function getLocalArtHeight(art) {

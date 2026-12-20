@@ -1,1 +1,1 @@
-export { AuthProvider, useAuth } from '../../features/auth/model/AuthContext';
+export { AuthProvider, useAuth } from '@/features/auth';

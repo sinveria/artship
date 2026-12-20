@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useAuth } from '../../auth/model/AuthContext';
+import { useAuth } from '@/features/auth';
 import { likeApi } from '../../../entities/like';
 import styles from './LikeButton.module.css';
 

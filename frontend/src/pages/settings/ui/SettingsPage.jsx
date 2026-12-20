@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useAuth } from '../../../features/auth/model/AuthContext';
-import { useImageUpload } from '../../../features/image-upload/model/useImageUpload';
-import { ImageUpload } from '../../../features/image-upload/ui/ImageUpload';
+import { useAuth } from '@/features/auth';
+import { ImageUpload, useImageUpload } from '@/features/image-upload';
 import {
   getSocialLinks, getSocialPlatforms, replaceSocialLinks,
   requestPasswordReset,
-} from '../../../entities/user/api/socialLinksApi';
+} from '@/entities/user';
 import styles from './SettingsPage.module.css';
 
 const EMPTY_LINK = { platform: '', url: '', visible: true, displayOrder: 0 };

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Button, Card } from '../../../shared/ui';
-import { resendVerificationEmail, verifyEmail } from '../../../features/auth/api/AuthApi';
+import { resendVerificationEmail, verifyEmail } from '@/features/auth';
 import styles from './VerifyEmailPage.module.css';
 
 export function VerifyEmailPage() {
