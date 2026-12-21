@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/features/auth';
 import { ImageUpload, useImageUpload } from '@/features/image-upload';
+import { Modal } from '@/shared/ui/Modal/Modal';
 import {
   getSocialLinks, getSocialPlatforms, replaceSocialLinks,
   requestPasswordReset,
@@ -11,7 +12,7 @@ import styles from './SettingsPage.module.css';
 const EMPTY_LINK = { platform: '', url: '', visible: true, displayOrder: 0 };
 
 export function SettingsPage() {
-  const { user, updateProfile, signOut } = useAuth();
+  const { user, updateProfile, signOut, deleteAccount } = useAuth();
   const navigate = useNavigate();
   const { upload, isUploading } = useImageUpload();
   const [form, setForm] = useState({
@@ -26,6 +27,9 @@ export function SettingsPage() {
   const [loadingLinks, setLoadingLinks] = useState(true);
   const [saving, setSaving] = useState(false);
   const [sendingReset, setSendingReset] = useState(false);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [deleteConfirmation, setDeleteConfirmation] = useState('');
+  const [deletingAccount, setDeletingAccount] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
@@ -127,6 +131,20 @@ export function SettingsPage() {
       setError(err?.response?.data?.error || 'Не удалось отправить письмо для сброса пароля.');
     } finally {
       setSendingReset(false);
+    }
+  }
+
+  async function removeAccount() {
+    if (deleteConfirmation.trim() !== user.username) return;
+    setError('');
+    setDeletingAccount(true);
+    try {
+      await deleteAccount();
+      setDeleteModalOpen(false);
+      navigate('/', { replace: true });
+    } catch (err) {
+      setError(err?.message || 'Не удалось удалить аккаунт.');
+      setDeletingAccount(false);
     }
   }
 
@@ -239,6 +257,40 @@ export function SettingsPage() {
           <button type="button" className={styles.danger} onClick={logout}>Выйти</button>
         </div>
       </section>
+
+      <section className={`${styles.panel} ${styles.deletePanel}`}>
+        <div className={styles.sectionHeading}><span>05</span><div><h2>Удаление аккаунта</h2><p>Безвозвратное удаление профиля и связанных с ним данных.</p></div></div>
+        <div className={styles.securityRow}>
+          <div><b>Удалить аккаунт ArtShip</b><p>Профиль и связанные данные будут удалены. Восстановить аккаунт будет невозможно.</p></div>
+          <button type="button" className={styles.deleteButton} onClick={() => { setDeleteConfirmation(''); setDeleteModalOpen(true); }}>Удалить аккаунт</button>
+        </div>
+      </section>
+
+      <Modal
+        open={deleteModalOpen}
+        onClose={() => !deletingAccount && setDeleteModalOpen(false)}
+        className={styles.deleteModal}
+        ariaLabelledBy="delete-account-title"
+        ariaDescribedBy="delete-account-description"
+        closeOnOverlay={!deletingAccount}
+        closeOnEscape={!deletingAccount}
+      >
+        <div className={styles.modalBody}>
+          <div className={styles.deleteIcon} aria-hidden="true">!</div>
+          <h2 id="delete-account-title">Удалить аккаунт без возможности восстановления?</h2>
+          <p id="delete-account-description">Это действие необратимо. Будут удалены ваш аккаунт и связанные с ним данные. Отменить удаление после подтверждения будет невозможно.</p>
+          <label className={styles.confirmField}>
+            <span>Для подтверждения введи свой username: <b>{user.username}</b></span>
+            <input value={deleteConfirmation} onChange={(event) => setDeleteConfirmation(event.target.value)} placeholder={user.username} autoComplete="off" disabled={deletingAccount} />
+          </label>
+          <div className={styles.modalActions}>
+            <button type="button" className={styles.cancelDelete} onClick={() => setDeleteModalOpen(false)} disabled={deletingAccount}>Отмена</button>
+            <button type="button" className={styles.confirmDelete} onClick={removeAccount} disabled={deletingAccount || deleteConfirmation.trim() !== user.username}>
+              {deletingAccount ? 'Удаляем…' : 'Удалить навсегда'}
+            </button>
+          </div>
+        </div>
+      </Modal>
     </main>
   );
 }

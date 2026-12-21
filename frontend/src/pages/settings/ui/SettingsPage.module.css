@@ -17,3 +17,22 @@
 .footer{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-top:8px}.footer a{color:#5284a0;font-size:12px;text-decoration:none}.primary,.secondary,.danger{min-height:42px;padding:0 16px;border-radius:11px;font-size:12px;font-weight:750;cursor:pointer}.primary{border:0;background:#287fb7;color:#fff}.primary:disabled{opacity:.6;cursor:wait}.secondary{border:1px solid #d6e5ec;background:#f6fafc;color:#397a9e}.danger{border:1px solid #f0d7d8;background:#fff7f7;color:#b65e64}
 .securityRow{display:flex;align-items:center;justify-content:space-between;gap:16px}.securityRow b{font-size:13px;color:#3e6074}.securityRow p{margin:5px 0 0;color:#8a9aa4;font-size:11px;line-height:1.5}
 @media(max-width:680px){.page{width:min(100% - 28px,920px);padding-top:26px}.panel{padding:21px 17px}.readonlyGrid{grid-template-columns:1fr}.linkRow{grid-template-columns:1fr}.visibility{padding:0}.removeLink{justify-self:start;margin:0}.footer,.securityRow{align-items:stretch;flex-direction:column}.primary,.secondary,.danger{width:100%}}
+
+.deletePanel{border-color:#f0dada;background:linear-gradient(180deg,#fff 0%,#fffafa 100%)}
+.deletePanel .sectionHeading>span{background:#fff0f0;color:#b65e64}
+.deleteButton{min-height:42px;padding:0 16px;border:1px solid #efcfd1;border-radius:11px;background:#fff7f7;color:#b34e55;font-size:12px;font-weight:750;cursor:pointer}
+.deleteButton:hover,.confirmDelete:hover:not(:disabled){background:#b94f57;color:#fff}
+.deleteModal{width:min(100%,480px)}
+.modalBody{padding:30px}
+.deleteIcon{display:grid;place-items:center;width:42px;height:42px;margin-bottom:17px;border-radius:13px;background:#fff0f0;color:#b34e55;font-size:23px;font-weight:850}
+.modalBody h2{margin:0;color:#29485f;font-size:20px;line-height:1.35}
+.modalBody>p{margin:10px 0 22px;color:#7f909b;font-size:13px;line-height:1.65}
+.confirmField{display:grid;gap:8px;color:#526d7e;font-size:12px;line-height:1.5}
+.confirmField input{width:100%;box-sizing:border-box;padding:12px 13px;border:1px solid #e0e8ed;border-radius:10px;outline:none;background:#fbfcfd;color:#34566c;font:inherit;font-size:13px}
+.confirmField input:focus{border-color:#83b9d5;box-shadow:0 0 0 3px #dceef7}
+.modalActions{display:flex;justify-content:flex-end;gap:10px;margin-top:24px}
+.cancelDelete,.confirmDelete{min-height:41px;padding:0 15px;border-radius:10px;font-size:12px;font-weight:750;cursor:pointer}
+.cancelDelete{border:1px solid #dce6eb;background:#fff;color:#587487}
+.confirmDelete{border:1px solid #b94f57;background:#b94f57;color:#fff}
+.confirmDelete:disabled,.cancelDelete:disabled{opacity:.5;cursor:not-allowed}
+@media(max-width:680px){.modalBody{padding:23px 19px}.modalActions{flex-direction:column-reverse}.modalActions button{width:100%}}

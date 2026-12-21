@@ -5,6 +5,7 @@ import {
   refreshSession,
   register as registerRequest,
   updateUserProfile,
+  deleteAccount as deleteAccountRequest,
 } from '../api/AuthApi';
 
 const AuthContext = createContext(null);
@@ -40,6 +41,11 @@ export function AuthProvider({ children }) {
     return updatedUser;
   }, [user]);
 
+  const deleteAccount = useCallback(async () => {
+    await deleteAccountRequest();
+    setUser(null);
+  }, []);
+
   const signOut = useCallback(async () => {
     try {
       await logoutRequest();
@@ -56,7 +62,8 @@ export function AuthProvider({ children }) {
     signUp,
     signOut,
     updateProfile,
-  }), [user, isLoading, signIn, signUp, signOut, updateProfile]);
+    deleteAccount,
+  }), [user, isLoading, signIn, signUp, signOut, updateProfile, deleteAccount]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

@@ -75,6 +75,15 @@ export async function updateUserProfile(profileData) {
   }
 }
 
+export async function deleteAccount() {
+  try {
+    await api.delete('/api/users/me');
+    localStorage.removeItem(ACCESS_TOKEN_KEY);
+  } catch (error) {
+    throw new Error(getErrorMessage(error, 'Не удалось удалить аккаунт.'));
+  }
+}
+
 export async function logout() {
   try {
     await api.post('/api/auth/logout');
