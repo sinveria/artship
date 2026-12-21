@@ -79,6 +79,12 @@ public interface LikeRepository
             @Param("artId") Long artId
     );
 
+    @Modifying
+    @Transactional
+    @Query(value = "DELETE FROM art_likes WHERE art_id IN "
+            + "(SELECT id FROM arts WHERE author_id = :userId)", nativeQuery = true)
+    void deleteAllByArtAuthorId(@Param("userId") Long userId);
+
     boolean existsByUserIdAndArtId(
             Long userId,
             Long artId

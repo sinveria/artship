@@ -53,6 +53,12 @@ public interface CollectionArtRepository extends
 
     Long countByCollectionId(Long collectionId);
 
+    @Modifying
+    @Transactional
+    @Query(value = "DELETE FROM collection_arts WHERE art_id IN "
+            + "(SELECT id FROM arts WHERE author_id = :userId)", nativeQuery = true)
+    void deleteAllByArtAuthorId(@Param("userId") Long userId);
+
     @Query("""
             SELECT CASE WHEN COUNT(ca) > 0 THEN true ELSE false END
             FROM CollectionArt ca

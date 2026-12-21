@@ -6,6 +6,7 @@ import com.example.artship.features.auth.security.JwtTokenUtil;
 import com.example.artship.features.user.dto.UpdateProfileRequest;
 import com.example.artship.features.user.mapper.UserMapper;
 import com.example.artship.features.user.service.UserService;
+import com.example.artship.features.user.service.AccountDeletionService;
 
 import org.junit.jupiter.api.Test;
 
@@ -34,6 +35,9 @@ class UserControllerTest {
 
     @MockBean
     private UserMapper userMapper;
+
+    @MockBean
+    private AccountDeletionService accountDeletionService;
 
     @MockBean
     private JwtTokenUtil jwtTokenUtil;

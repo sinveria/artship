@@ -49,6 +49,13 @@ public interface CommentLikesRepository
             """)
     void deleteByUserId(@Param("userId") Long userId);
 
+    @Modifying
+    @Transactional
+    @Query(value = "DELETE FROM comment_likes WHERE comment_id IN "
+            + "(SELECT c.id FROM comments c LEFT JOIN arts a ON a.id = c.art_id "
+            + "WHERE c.user_id = :userId OR a.author_id = :userId)", nativeQuery = true)
+    void deleteAllForCommentsOwnedByUser(@Param("userId") Long userId);
+
     @Query("""
             SELECT COUNT(cl)
             FROM CommentLikes cl

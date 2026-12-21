@@ -9,6 +9,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -22,6 +24,8 @@ import com.example.artship.features.user.dto.UpdateProfileRequest;
 import com.example.artship.features.user.dto.UserDto;
 import com.example.artship.features.user.mapper.UserMapper;
 import com.example.artship.features.user.service.UserService;
+import com.example.artship.features.user.service.AccountDeletionService;
+import com.example.artship.features.auth.security.CustomUserDetails;
 
 import jakarta.validation.Valid;
 
@@ -31,13 +35,24 @@ public class UserController {
 
     private final UserService userService;
     private final UserMapper userMapper;
+    private final AccountDeletionService accountDeletionService;
 
     public UserController(
             UserService userService,
-            UserMapper userMapper
+            UserMapper userMapper,
+            AccountDeletionService accountDeletionService
     ) {
         this.userService = userService;
         this.userMapper = userMapper;
+        this.accountDeletionService = accountDeletionService;
+    }
+
+    @DeleteMapping("/me")
+    public ResponseEntity<Void> deleteCurrentAccount(
+            @AuthenticationPrincipal CustomUserDetails currentUser
+    ) {
+        accountDeletionService.deleteAccount(currentUser.getId());
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping

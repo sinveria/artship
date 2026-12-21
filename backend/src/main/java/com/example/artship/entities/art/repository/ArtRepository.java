@@ -33,6 +33,11 @@ public interface ArtRepository extends JpaRepository<Art, Long> {
     @Query(value = "DELETE FROM art_tags WHERE art_id = :artId", nativeQuery = true)
     void deleteTagLinksByArtId(@Param("artId") Long artId);
 
+    @Modifying
+    @Query(value = "DELETE FROM art_tags WHERE art_id IN "
+            + "(SELECT id FROM arts WHERE author_id = :userId)", nativeQuery = true)
+    void deleteTagLinksByAuthorId(@Param("userId") Long userId);
+
     @EntityGraph(attributePaths = "author")
     Page<Art> findByIsPublicFlagTrue(Pageable pageable);
 

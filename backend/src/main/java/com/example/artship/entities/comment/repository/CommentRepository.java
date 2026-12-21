@@ -33,6 +33,22 @@ public interface CommentRepository extends JpaRepository<Comment, Long> {
     @Query("DELETE FROM Comment c WHERE c.art.id = :artId")
     void deleteAllByArtId(@Param("artId") Long artId);
 
+    /** Detach surviving replies before deleting a user's comments or comments on their arts. */
+    @Modifying
+    @Transactional
+    @Query(value = "UPDATE comments SET parent_comment_id = NULL "
+            + "WHERE parent_comment_id IN (SELECT target.id FROM comments target "
+            + "LEFT JOIN arts a ON a.id = target.art_id "
+            + "WHERE target.user_id = :userId OR a.author_id = :userId)",
+            nativeQuery = true)
+    void detachRepliesToCommentsOwnedByUser(@Param("userId") Long userId);
+
+    @Modifying
+    @Transactional
+    @Query(value = "DELETE FROM comments WHERE user_id = :userId OR art_id IN "
+            + "(SELECT id FROM arts WHERE author_id = :userId)", nativeQuery = true)
+    void deleteAllByUserOrArtAuthorId(@Param("userId") Long userId);
+
     Page<Comment> findByArtId(Long artId, Pageable pageable);
 
     List<Comment> findByArtIdAndHiddenFalse(Long artId);

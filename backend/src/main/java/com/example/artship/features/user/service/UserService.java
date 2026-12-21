@@ -13,8 +13,6 @@ import org.springframework.transaction.annotation.Transactional;
 import com.example.artship.entities.user.model.User;
 import com.example.artship.entities.user.model.UserRole;
 import com.example.artship.entities.user.repository.UserRepository;
-import com.example.artship.features.commentlike.service.CommentLikeService;
-import com.example.artship.features.follow.service.FollowService;
 import com.example.artship.features.user.dto.RoleStatistics;
 import com.example.artship.features.user.dto.UpdateProfileRequest;
 
@@ -25,17 +23,14 @@ public class UserService {
             = LoggerFactory.getLogger(UserService.class);
 
     private final UserRepository userRepository;
-    private final FollowService followService;
-    private final CommentLikeService commentLikeService;
+    private final AccountDeletionService accountDeletionService;
 
     public UserService(
             UserRepository userRepository,
-            FollowService followService,
-            CommentLikeService commentLikeService
+            AccountDeletionService accountDeletionService
     ) {
         this.userRepository = userRepository;
-        this.followService = followService;
-        this.commentLikeService = commentLikeService;
+        this.accountDeletionService = accountDeletionService;
     }
 
     @Transactional(readOnly = true)
@@ -60,15 +55,9 @@ public class UserService {
 
     @Transactional
     public void deleteById(Long id) {
-        commentLikeService.deleteAllLikesByUserId(id);
-        followService.deleteAllUserFollows(id);
+        accountDeletionService.deleteAccount(id);
 
-        userRepository.deleteById(id);
-
-        logger.info(
-                "User, comment likes and follow relationships deleted: userId={}",
-                id
-        );
+        logger.info("User account and related data deleted: userId={}", id);
     }
 
     @Transactional(readOnly = true)

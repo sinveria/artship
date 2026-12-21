@@ -30,5 +30,8 @@ public interface VerificationTokenRepository extends JpaRepository<VerificationT
     void deleteAllByUser_IdAndTokenType(Long userId, TokenType tokenType);
 
     @Transactional
+    void deleteAllByUser_Id(Long userId);
+
+    @Transactional
     void deleteAllByExpiryDateBefore(LocalDateTime dateTime);
 }
