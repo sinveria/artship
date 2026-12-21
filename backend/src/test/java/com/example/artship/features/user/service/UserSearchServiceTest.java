@@ -17,8 +17,6 @@ import org.springframework.data.domain.PageRequest;
 
 import com.example.artship.entities.user.model.User;
 import com.example.artship.entities.user.repository.UserRepository;
-import com.example.artship.features.commentlike.service.CommentLikeService;
-import com.example.artship.features.follow.service.FollowService;
 
 @ExtendWith(MockitoExtension.class)
 class UserSearchServiceTest {
@@ -27,10 +25,7 @@ class UserSearchServiceTest {
     private UserRepository userRepository;
 
     @Mock
-    private FollowService followService;
-
-    @Mock
-    private CommentLikeService commentLikeService;
+    private AccountDeletionService accountDeletionService;
 
     private UserService userService;
 
@@ -38,8 +33,7 @@ class UserSearchServiceTest {
     void setUp() {
         userService = new UserService(
                 userRepository,
-                followService,
-                commentLikeService
+                accountDeletionService
         );
     }
 
